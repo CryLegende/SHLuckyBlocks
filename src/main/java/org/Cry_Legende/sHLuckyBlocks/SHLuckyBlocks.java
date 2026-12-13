@@ -1,0 +1,452 @@
+package org.Cry_Legende.sHLuckyBlocks;
+
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import io.papermc.paper.persistence.PersistentDataContainerView;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.SoundCategory;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.permissions.Permission;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.PluginManager;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.logging.Level;
+
+public final class SHLuckyBlocks extends JavaPlugin {
+
+    static final String BYPASS = "shluckyblocks.bypass";
+    private static final MiniMessage MM = MiniMessage.miniMessage();
+    /** Identifiant de profil des têtes d'un format plus ancien : 12345678-1234-1234-1234-0000000000XX (XX = couleur). */
+    private static final long ANCIEN_PROFIL_HAUT = 0x1234567812341234L;
+    private static final List<String> ANCIENNES_COULEURS = List.of("white", "orange", "magenta", "light_blue", "yellow",
+            "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black", "tinted", "iced");
+
+    private NamespacedKey cleCouleur;
+    private volatile Reglages reglages;
+    private Poses poses;
+    private Affichage affichage;
+    private Editeur editeur;
+    private Dialogues dialogues;
+    private DialogBlindness aveuglement;
+    private ConversionObjets conversion;
+    /** Écritures des fichiers de couleur par l'éditeur, une à la fois, dans l'ordre des clics. */
+    private ExecutorService ecritures;
+
+    private final AtomicLong casses = new AtomicLong();
+    private final AtomicLong nanosCasses = new AtomicLong();
+    private final Map<String, AtomicLong> sorties = new ConcurrentHashMap<>();
+
+    @Override
+    public void onEnable() {
+        // Un premier chargement à chaud n'enregistre pas toujours les permissions du plugin.yml
+        PluginManager pm = getServer().getPluginManager();
+        for (Permission permission : getPluginMeta().getPermissions()) {
+            if (pm.getPermission(permission.getName()) == null) pm.addPermission(permission);
+        }
+        cleCouleur = new NamespacedKey(this, "couleur");
+        ecritures = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "SHLuckyBlocks-ecritures");
+            t.setDaemon(true);
+            return t;
+        });
+
+        List<String> problemes = new ArrayList<>();
+        reglages = lire(null, problemes);
+        problemes.forEach(p -> getLogger().severe(p));
+
+        poses = new Poses(this);
+        affichage = new Affichage(this, poses);
+        aveuglement = new DialogBlindness(this, reglages.aveugler());
+        dialogues = new Dialogues(this, aveuglement);
+        editeur = new Editeur(this);
+        conversion = new ConversionObjets(this, Set.of(Material.PLAYER_HEAD), (objet, porteur) -> actuel(objet));
+        pm.registerEvents(dialogues, this);
+        pm.registerEvents(editeur, this);
+        pm.registerEvents(new Ecouteur(this), this);
+        poses.lireCharges();
+        affichage.demarrer();
+
+        Commande commande = new Commande(this);
+        PluginCommand c = Objects.requireNonNull(getCommand("shluckyblocks"));
+        c.setExecutor(commande);
+        c.setTabCompleter(commande);
+        getLogger().info(reglages.couleurs().size() + " couleur(s) chargée(s), " + poses.nombre() + " lucky block(s) posé(s) dans les tronçons chargés.");
+    }
+
+    @Override
+    public void onDisable() {
+        if (editeur != null) editeur.fermerTout();
+        if (affichage != null) affichage.arreter();
+        if (conversion != null) conversion.arreter();
+        if (dialogues != null) dialogues.vider();
+        if (aveuglement != null) aveuglement.shutdown();
+        if (ecritures != null) {
+            ecritures.shutdown();
+            try {
+                if (!ecritures.awaitTermination(5, TimeUnit.SECONDS)) getLogger().warning("Écriture d'un fichier de couleur pas finie à l'arrêt.");
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        if (poses != null && poses.anciensConvertis() > 0) {
+            getLogger().info(poses.anciensConvertis() + " lucky block(s) posé(s) d'un format plus ancien repris depuis le démarrage.");
+        }
+    }
+
+    // ------------------------------------------------------------------ chargement
+
+    /**
+     * Relit config.yml, messages.yml et couleurs/. Un fichier illisible garde sa version précédente.
+     *
+     * @return les problèmes rencontrés, vide si tout est rechargé
+     */
+    List<String> recharger() {
+        List<String> problemes = new ArrayList<>();
+        // les écritures de l'éditeur encore en route finissent d'abord : le rechargement lit les fichiers à jour
+        try {
+            ecritures.submit(() -> { }).get(5, TimeUnit.SECONDS);
+        } catch (Exception e) {
+            problemes.add("Écriture d'un fichier de couleur pas finie, rechargement fait quand même : " + detail(e));
+        }
+        reglages = lire(reglages, problemes);
+        aveuglement.setEnabled(reglages.aveugler());
+        affichage.recharger();
+        editeur.rafraichirTout();
+        return problemes;
+    }
+
+    private Reglages lire(Reglages avant, List<String> problemes) {
+        YamlConfiguration config = fichier("config.yml", problemes);
+        YamlConfiguration messages = fichier("messages.yml", problemes);
+        if (messages == null) messages = avant != null ? avant.messages() : jar("messages.yml");
+        else messages.setDefaults(jar("messages.yml"));
+        Map<String, Couleur> couleurs = lireCouleurs(avant, problemes);
+        Set<Material> blocs = EnumSet.noneOf(Material.class);
+        couleurs.values().forEach(c -> blocs.add(c.bloc()));
+        if (config == null) {
+            if (avant != null) return avant.avecCouleurs(couleurs, Set.copyOf(blocs)).avecMessages(messages);
+            config = jar("config.yml");
+        }
+        Set<String> mondes = new HashSet<>();
+        config.getStringList("mondes").forEach(m -> mondes.add(m.strip().toLowerCase(Locale.ROOT)));
+        Reglages.Menus menus = new Reglages.Menus(
+                materiau(config, "editeur.icone-tirage", Material.PAPER),
+                Math.max(1, config.getInt("editeur.lignes-commandes", 6)),
+                Math.max(8, config.getInt("editeur.largeur-commande", 48)),
+                materiau(config, "editeur.cadre", Material.BLACK_STAINED_GLASS_PANE),
+                materiau(config, "editeur.retour", Material.PAPER),
+                materiau(config, "editeur.ajouter", Material.LIME_DYE),
+                materiau(config, "editeur.page-precedente", Material.ARROW),
+                materiau(config, "editeur.page-suivante", Material.ARROW),
+                materiau(config, "editeur.poids", Material.GOLD_NUGGET),
+                materiau(config, "editeur.modifier", Material.WRITABLE_BOOK),
+                materiau(config, "editeur.dupliquer", Material.NAME_TAG),
+                materiau(config, "editeur.supprimer", Material.BARRIER));
+        return new Reglages(Set.copyOf(mondes),
+                Math.max(4, config.getDouble("affichage.distance", 48)),
+                Math.max(1, config.getInt("affichage.intervalle", 10)),
+                Math.max(0.05, config.getDouble("affichage.taille", 1.2)),
+                config.getDouble("affichage.hauteur", 0.5),
+                Math.max(1, config.getInt("animation.duree", 16)),
+                config.getDouble("animation.montee", 1.0),
+                config.getDouble("animation.tours", 1.0),
+                Math.max(0.05, config.getDouble("animation.taille-fin", 1.8)),
+                Math.max(1, config.getInt("animation.eclat", 3)),
+                Math.max(0, config.getInt("animation.particules", 24)),
+                Math.max(0, config.getInt("animation.recompense", 16)),
+                menus,
+                config.getInt("dialogues.version-min", 771),
+                Math.max(10, config.getLong("dialogues.expiration", 600)),
+                config.getBoolean("dialogues.aveugler-pendant-dialogues", true),
+                FichierCouleur.son(config.getConfigurationSection("sons.page"), getLogger(), "config.yml sons.page"),
+                FichierCouleur.son(config.getConfigurationSection("sons.clic"), getLogger(), "config.yml sons.clic"),
+                FichierCouleur.son(config.getConfigurationSection("sons.validation"), getLogger(), "config.yml sons.validation"),
+                FichierCouleur.son(config.getConfigurationSection("sons.refus"), getLogger(), "config.yml sons.refus"),
+                messages, couleurs, Set.copyOf(blocs));
+    }
+
+    private Material materiau(YamlConfiguration config, String chemin, Material defaut) {
+        Material m = NomsJeu.materiau(config.getString(chemin), getLogger(), "config.yml " + chemin);
+        return m == null || !m.isItem() ? defaut : m;
+    }
+
+    /** Un fichier du dossier, complété avec les options nouvelles du jar ; null s'il est illisible. */
+    private YamlConfiguration fichier(String nom, List<String> problemes) {
+        try {
+            return FichierConfig.charger(this, nom);
+        } catch (IOException | InvalidConfigurationException e) {
+            problemes.add(nom + " illisible, version précédente gardée : " + detail(e));
+            return null;
+        }
+    }
+
+    private YamlConfiguration jar(String nom) {
+        YamlConfiguration y = new YamlConfiguration();
+        try (InputStream in = getResource(nom)) {
+            if (in != null) y.loadFromString(new String(in.readAllBytes(), StandardCharsets.UTF_8));
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().log(Level.SEVERE, nom + " du jar illisible", e);
+        }
+        return y;
+    }
+
+    File dossierCouleurs() {
+        return new File(getDataFolder(), "couleurs");
+    }
+
+    /** Les couleurs de couleurs/, triées par nom de fichier. Au tout premier démarrage, le dossier reçoit l'exemple. */
+    private Map<String, Couleur> lireCouleurs(Reglages avant, List<String> problemes) {
+        File dossier = dossierCouleurs();
+        if (!dossier.isDirectory() && getResource("couleurs/yellow.yml") != null) saveResource("couleurs/yellow.yml", false);
+        File[] fichiers = dossier.listFiles((d, n) -> n.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        if (fichiers == null) fichiers = new File[0];
+        Arrays.sort(fichiers);
+        Map<String, Couleur> couleurs = new LinkedHashMap<>();
+        for (File f : fichiers) {
+            String id = f.getName().substring(0, f.getName().length() - 4).toLowerCase(Locale.ROOT);
+            String nom = "couleurs/" + f.getName();
+            if (couleurs.containsKey(id)) {
+                problemes.add(nom + " : un autre fichier porte déjà ce nom (majuscules mises à part), ignoré.");
+                continue;
+            }
+            try {
+                couleurs.put(id, FichierCouleur.lire(id, f.getName(), FichierCouleur.yaml(f), cleCouleur, getLogger(), nom));
+            } catch (IOException | InvalidConfigurationException | IllegalArgumentException e) {
+                Couleur ancienne = avant == null ? null : avant.couleurs().get(id);
+                problemes.add(nom + " illisible (" + detail(e) + ")" + (ancienne != null ? ", version précédente gardée." : ", couleur pas chargée."));
+                if (ancienne != null) couleurs.put(id, ancienne);
+            }
+        }
+        return Collections.unmodifiableMap(couleurs);
+    }
+
+    static String detail(Exception e) {
+        String m = e.getMessage();
+        return m == null || m.isBlank() ? e.getClass().getSimpleName() : m.replace('\n', ' ').strip();
+    }
+
+    // ------------------------------------------------------------------ accès
+
+    Reglages reglages() {
+        return reglages;
+    }
+
+    Poses poses() {
+        return poses;
+    }
+
+    Affichage affichage() {
+        return affichage;
+    }
+
+    Editeur editeur() {
+        return editeur;
+    }
+
+    Dialogues dialogues() {
+        return dialogues;
+    }
+
+    NamespacedKey cleCouleur() {
+        return cleCouleur;
+    }
+
+    // ------------------------------------------------------------------ objets
+
+    /**
+     * Couleur d'un objet lucky block, actuel ou d'un format plus ancien ; null pour tout autre objet. Sortie immédiate
+     * pour tout ce qui n'est pas une tête (aucune copie des données de l'objet).
+     */
+    Couleur couleurDe(ItemStack objet) {
+        if (objet == null || objet.getType() != Material.PLAYER_HEAD) return null;
+        PersistentDataContainerView donnees = objet.getPersistentDataContainer();
+        String id = donnees.get(cleCouleur, PersistentDataType.STRING);
+        if (id == null) id = couleurAncienne(objet);
+        return id == null ? null : reglages.couleurs().get(id.toLowerCase(Locale.ROOT));
+    }
+
+    /** Vrai pour un lucky block, actuel ou ancien, même si sa couleur n'est plus chargée. */
+    boolean estLuckyBlock(ItemStack objet) {
+        if (objet == null || objet.getType() != Material.PLAYER_HEAD) return false;
+        return objet.getPersistentDataContainer().has(cleCouleur) || couleurAncienne(objet) != null;
+    }
+
+    /** Couleur d'une tête d'un format plus ancien, d'après l'identifiant de son profil ; null sinon. */
+    private static String couleurAncienne(ItemStack objet) {
+        ResolvableProfile profil = objet.getData(DataComponentTypes.PROFILE);
+        UUID uuid = profil == null ? null : profil.uuid();
+        if (uuid == null || uuid.getMostSignificantBits() != ANCIEN_PROFIL_HAUT) return null;
+        long bas = uuid.getLeastSignificantBits();
+        if (bas >>> 48 != 0x1234L) return null;
+        long n = bas & 0xFFFFFFFFFFFFL;
+        return n < ANCIENNES_COULEURS.size() ? ANCIENNES_COULEURS.get((int) n) : null;
+    }
+
+    /** Objet actuel pour un lucky block (ancien format, ou fichier de couleur changé depuis), null pour le reste. */
+    private ItemStack actuel(ItemStack objet) {
+        Couleur c = couleurDe(objet);
+        return c == null ? null : c.modele();
+    }
+
+    void donner(Player joueur, Couleur couleur, int quantite) {
+        Dons.donner(joueur, couleur.objet(quantite));
+    }
+
+    // ------------------------------------------------------------------ casse
+
+    /**
+     * Un lucky block cassé par un joueur (fil du bloc) : tirage, puis animation et récompense sur le fil principal.
+     * Le bloc est déjà retiré.
+     */
+    void casse(Player joueur, Poses.Pose pose, Couleur couleur, long debut) {
+        Tirage tirage = couleur.tirer();
+        Affichage.Recompense recompense = null;
+        if (tirage != null) {
+            sorties.computeIfAbsent(couleur.id() + "/" + tirage.id(), k -> new AtomicLong()).incrementAndGet();
+            String nom = joueur.getName();
+            List<String> commandes = new ArrayList<>(tirage.commandes().size());
+            for (String c : tirage.commandes()) commandes.add(c.replace("{joueur}", nom));
+            String ou = couleur.id() + "/" + tirage.id();
+            recompense = new Affichage.Recompense(joueur.getUniqueId(), () -> commandes.forEach(c -> lancer(ou, c)));
+        } else {
+            getLogger().warning("Lucky block " + couleur.id() + " cassé par " + joueur.getName() + " : aucun tirage avec un poids.");
+        }
+        // noté tout de suite : un joueur qui part avant le tick suivant reçoit quand même son tirage en partant
+        if (recompense != null) affichage.attendre(recompense);
+        casses.incrementAndGet();
+        nanosCasses.addAndGet(System.nanoTime() - debut);
+        Affichage.Recompense r = recompense;
+        if (!isEnabled()) {
+            // plugin arrêté pendant la casse (rechargement) : le tirage part tout de suite, sans animation
+            if (r != null) r.lancer();
+            return;
+        }
+        getServer().getScheduler().runTask(this, () -> affichage.casse(pose, couleur, joueur, r));
+    }
+
+    private void lancer(String ou, String commande) {
+        String c = commande.startsWith("/") ? commande.substring(1) : commande;
+        if (c.isBlank()) return;
+        try {
+            if (!getServer().dispatchCommand(getServer().getConsoleSender(), c)) {
+                getLogger().warning("Tirage " + ou + ", commande inconnue : " + c);
+            }
+        } catch (RuntimeException e) {
+            getLogger().log(Level.WARNING, "Tirage " + ou + ", commande en erreur : " + c, e);
+        }
+    }
+
+    long sorties(Couleur c, Tirage t) {
+        AtomicLong n = sorties.get(c.id() + "/" + t.id());
+        return n == null ? 0 : n.get();
+    }
+
+    long sorties(Couleur c) {
+        long n = 0;
+        for (Tirage t : c.tirages()) n += sorties(c, t);
+        return n;
+    }
+
+    /** Casses depuis le démarrage et coût moyen de la part du plugin (sans les commandes lancées), en µs. */
+    long[] statistiques() {
+        long n = casses.get();
+        return new long[] {n, n == 0 ? 0 : nanosCasses.get() / n / 1000};
+    }
+
+    // ------------------------------------------------------------------ éditeur
+
+    /**
+     * Remplace les tirages d'une couleur : en mémoire tout de suite, puis dans son fichier (fil d'écriture). Rend la
+     * couleur à jour, ou null si elle n'est plus chargée.
+     */
+    Couleur changerTirages(String id, List<Tirage> tirages, CommandSender auteur) {
+        Reglages r = reglages;
+        Couleur avant = r.couleurs().get(id);
+        if (avant == null) return null;
+        Couleur apres = avant.avecTirages(tirages);
+        Map<String, Couleur> couleurs = new LinkedHashMap<>(r.couleurs());
+        couleurs.put(id, apres);
+        reglages = r.avecCouleurs(Collections.unmodifiableMap(couleurs), r.blocs());
+        File fichier = new File(dossierCouleurs(), avant.fichier());
+        List<Tirage> copie = List.copyOf(tirages);
+        ecritures.execute(() -> {
+            try {
+                FichierCouleur.ecrireTirages(fichier, copie);
+            } catch (IOException | InvalidConfigurationException | RuntimeException e) {
+                getLogger().log(Level.WARNING, "Écriture de couleurs/" + id + ".yml impossible", e);
+                getServer().getScheduler().runTask(this, () -> message(auteur, "editeur.ecriture-impossible",
+                        "{couleur}", id, "{probleme}", detail(e)));
+            }
+        });
+        return apres;
+    }
+
+    // ------------------------------------------------------------------ textes
+
+    void jouer(Player joueur, Couleur.Son son) {
+        if (son != null) joueur.playSound(joueur, son.son(), SoundCategory.MASTER, son.volume(), son.hauteur());
+    }
+
+    /** Envoie un texte MiniMessage avec ses valeurs ; un texte vide n'est pas envoyé. */
+    void envoyer(CommandSender destinataire, String texte, String... valeurs) {
+        if (texte == null || texte.isEmpty()) return;
+        destinataire.sendMessage(texte(texte, valeurs));
+    }
+
+    /** Texte d'une clé de messages.yml. */
+    void message(CommandSender destinataire, String cle, String... valeurs) {
+        envoyer(destinataire, brut(cle), valeurs);
+    }
+
+    /** Texte brut d'une clé ; une clé absente du fichier du serveur prend le texte du jar. */
+    String brut(String cle) {
+        String texte = reglages.messages().getString(cle);
+        return texte == null ? "" : texte;
+    }
+
+    List<String> lignes(String cle) {
+        return reglages.messages().getStringList(cle);
+    }
+
+    Component texte(String texte, String... valeurs) {
+        String[] echappees = valeurs.clone();
+        for (int i = 1; i < echappees.length; i += 2) echappees[i] = MM.escapeTags(echappees[i]);
+        return MM.deserialize(remplacer(texte, echappees));
+    }
+
+    static String remplacer(String texte, String... valeurs) {
+        String resultat = texte;
+        for (int i = 0; i + 1 < valeurs.length; i += 2) resultat = resultat.replace(valeurs[i], valeurs[i + 1]);
+        return resultat;
+    }
+}

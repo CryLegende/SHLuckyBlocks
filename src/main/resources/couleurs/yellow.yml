@@ -1,0 +1,34 @@
+# Lucky block d'exemple. Options décrites dans l'en-tête de config.yml.
+objet:
+  nom: "<yellow>LuckyBlock Jaune"
+  description:
+    - "<gray>Un peu de tout, à casser sur votre île."
+  tete: "17bc1b64cba3dc4cefe4e121c3cdbbb0fa99aba0e113b5c916815fc9b304e636"
+bloc: yellow_stained_glass
+effets:
+  animation: true
+  particule: flame
+  son:
+    nom: entity.item.pickup
+    volume: 0.6
+    hauteur: 0.8
+  lumiere: true
+tirages:
+  diamants:
+    nom: "Trois diamants"
+    poids: 6
+    icone: diamond
+    commandes:
+      - "minecraft:give {joueur} diamond 3"
+  pommes:
+    nom: "Pommes dorées"
+    poids: 15
+    icone: golden_apple
+    commandes:
+      - "minecraft:give {joueur} golden_apple 2"
+  vitesse:
+    nom: "Vitesse pendant une minute"
+    poids: 25
+    icone: sugar
+    commandes:
+      - "minecraft:effect give {joueur} minecraft:speed 60 1"

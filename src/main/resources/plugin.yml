@@ -1,0 +1,43 @@
+name: SHLuckyBlocks
+version: '${project.version}'
+main: org.Cry_Legende.sHLuckyBlocks.SHLuckyBlocks
+api-version: '1.21'
+description: "Lucky blocks de couleur : posé puis cassé, chacun tire une récompense dans la table de sa couleur, réglable en jeu par le staff."
+author: Cry_Legende
+depend:
+  - packetevents
+softdepend:
+  - ViaVersion
+
+commands:
+  shluckyblocks:
+    description: Administration des lucky blocks (give, list, editor, reload).
+    usage: /shluckyblocks <give|list|editor|reload>
+    aliases:
+      - luckyblock
+    permission: shluckyblocks.admin.give;shluckyblocks.admin.list;shluckyblocks.admin.editor;shluckyblocks.admin.reload
+
+permissions:
+  shluckyblocks.admin:
+    description: Toute l'administration de SHLuckyBlocks.
+    default: op
+    children:
+      shluckyblocks.admin.give: true
+      shluckyblocks.admin.list: true
+      shluckyblocks.admin.editor: true
+      shluckyblocks.admin.reload: true
+  shluckyblocks.admin.give:
+    description: Donner des lucky blocks (/shluckyblocks give).
+    default: op
+  shluckyblocks.admin.list:
+    description: Lister les couleurs et leurs tirages (/shluckyblocks list).
+    default: op
+  shluckyblocks.admin.editor:
+    description: Modifier les tirages dans l'éditeur en jeu (/shluckyblocks editor).
+    default: op
+  shluckyblocks.admin.reload:
+    description: Recharger config.yml, messages.yml et les couleurs (/shluckyblocks reload).
+    default: op
+  shluckyblocks.bypass:
+    description: Poser et casser un lucky block dans tous les mondes.
+    default: op
