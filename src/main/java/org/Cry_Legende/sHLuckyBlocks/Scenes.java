@@ -438,12 +438,12 @@ final class Scenes implements Listener {
                         new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(1.7f)),
                         new EntityData<>(BRIGHTNESS, EntityDataTypes.INT, PLEINE_LUMIERE))));
                 p.add(new WrapperPlayServerSpawnEntity(s.texte, Optional.of(UUID.randomUUID()), EntityTypes.TEXT_DISPLAY,
-                        new Vector3d(s.centre.getX(), s.pose.y + 1.35, s.centre.getZ()), 0f, 0f, 0f, 0, Optional.of(IMMOBILE)));
+                        new Vector3d(s.centre.getX(), s.pose.y + 1.6, s.centre.getZ()), 0f, 0f, 0f, 0, Optional.of(IMMOBILE)));
                 p.add(new WrapperPlayServerEntityMetadata(s.texte, List.of(
                         new EntityData<>(BILLBOARD, EntityDataTypes.BYTE, FACE_AU_JOUEUR),
                         new EntityData<>(BACKGROUND, EntityDataTypes.INT, 0),
                         new EntityData<>(TEXT_FLAGS, EntityDataTypes.BYTE, (byte) 0x01),
-                        new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(1.6f)),
+                        new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(2.4f)),
                         new EntityData<>(BRIGHTNESS, EntityDataTypes.INT, PLEINE_LUMIERE),
                         new EntityData<>(TEXT, EntityDataTypes.ADV_COMPONENT, compte(reste)))));
                 Affichage.envoyer(j, p);
@@ -502,7 +502,7 @@ final class Scenes implements Listener {
     // ------------------------------------------------------------------ roulette
 
     private boolean roulette(Scene s) {
-        double y = s.pose.y + 1.6;
+        double y = s.pose.y + 1.75;
         if (s.tick == 0) {
             s.icones = icones(s.couleur);
             s.objet = SpigotReflectionUtil.generateEntityId();
@@ -515,7 +515,7 @@ final class Scenes implements Listener {
                                 new EntityData<>(ITEM, EntityDataTypes.ITEMSTACK, paquet(s.derniere)),
                                 new EntityData<>(ITEM_CONTEXT, EntityDataTypes.BYTE, CONTEXT_GUI),
                                 new EntityData<>(BILLBOARD, EntityDataTypes.BYTE, FACE_AU_JOUEUR),
-                                new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(0.8f)),
+                                new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(1.1f)),
                                 new EntityData<>(BRIGHTNESS, EntityDataTypes.INT, PLEINE_LUMIERE)))));
             }
             s.prochainPas = PAS_ROULETTE[0];
@@ -541,7 +541,7 @@ final class Scenes implements Listener {
                 donnees.add(new EntityData<>(FLAGS, EntityDataTypes.BYTE, BRILLANT));
                 donnees.add(new EntityData<>(INTERPOLATION_DELAY, EntityDataTypes.INT, 0));
                 donnees.add(new EntityData<>(TRANSFORMATION_DURATION, EntityDataTypes.INT, 6));
-                donnees.add(new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(1.15f)));
+                donnees.add(new EntityData<>(SCALE, EntityDataTypes.VECTOR3F, taille(1.5f)));
             }
             for (Player j : s.spectateurs) {
                 if (j.isOnline()) Affichage.envoyer(j, List.of(new WrapperPlayServerEntityMetadata(s.objet, donnees)));
