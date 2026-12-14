@@ -18,29 +18,32 @@ import java.util.concurrent.ThreadLocalRandom;
  * @param titre   nom de l'objet sans ses couleurs (listes, messages)
  * @param modele  objet donné aux joueurs, quantité 1
  * @param mondes  noms des mondes en minuscules, null : la liste de config.yml
+ * @param scenes  poids des mises en scène propres à la couleur (remplacent ceux de config.yml), null : aucun
  * @param cumuls  poids cumulés des tirages, dans l'ordre (tirage = recherche dichotomique)
  */
 record Couleur(String id, String fichier, String titre, ItemStack modele, Material bloc, Set<String> mondes, boolean animation,
-               Particle particule, Son son, boolean lumiere, List<Tirage> tirages, long[] cumuls, long total) {
+               Particle particule, Son son, boolean lumiere, java.util.Map<String, Integer> scenes, List<Tirage> tirages,
+               long[] cumuls, long total) {
 
     /** Son joué à un endroit ou pour un joueur. */
     record Son(Sound son, float volume, float hauteur) {
     }
 
     static Couleur creer(String id, String fichier, String titre, ItemStack modele, Material bloc, Set<String> mondes,
-                         boolean animation, Particle particule, Son son, boolean lumiere, List<Tirage> tirages) {
+                         boolean animation, Particle particule, Son son, boolean lumiere, java.util.Map<String, Integer> scenes,
+                         List<Tirage> tirages) {
         long[] cumuls = new long[tirages.size()];
         long total = 0;
         for (int i = 0; i < tirages.size(); i++) {
             total += Math.max(0, tirages.get(i).poids());
             cumuls[i] = total;
         }
-        return new Couleur(id, fichier, titre, modele, bloc, mondes, animation, particule, son, lumiere, List.copyOf(tirages), cumuls, total);
+        return new Couleur(id, fichier, titre, modele, bloc, mondes, animation, particule, son, lumiere, scenes, List.copyOf(tirages), cumuls, total);
     }
 
     /** Même couleur avec d'autres tirages (éditeur). */
     Couleur avecTirages(List<Tirage> nouveaux) {
-        return creer(id, fichier, titre, modele, bloc, mondes, animation, particule, son, lumiere, nouveaux);
+        return creer(id, fichier, titre, modele, bloc, mondes, animation, particule, son, lumiere, scenes, nouveaux);
     }
 
     /** Un tirage au hasard selon les poids, null si la couleur n'a aucun poids. */

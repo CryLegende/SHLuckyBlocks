@@ -6,6 +6,12 @@
 # est fait : ses commandes sont lancées par la console. Chaque couleur est un fichier du dossier couleurs/ ; son
 # identifiant est le nom du fichier sans .yml (couleurs/yellow.yml = couleur « yellow »).
 #
+# Le butin tombe au sol : les objets que les commandes du tirage donnent (give, bons, clés, lucky blocks…) sont repris
+# de l'inventaire dans le même tick et jaillissent du lucky block, selon une mise en scène tirée au sort (section
+# scenes) : éclat, fontaine, pluie, bombe ou roulette. Ce qui n'est pas un objet (argent, XP, effets, monstres) ne
+# change pas. Le butin au sol est à celui qui a cassé pendant butin.reserve secondes, ne brûle pas, ne saute pas, n'est
+# jamais ramassé par un monstre, est rattrapé s'il tombe de l'île et rejoint le joueur au bout de butin.retour secondes.
+#
 # La tête au milieu du bloc et l'animation n'existent que chez les joueurs proches (paquets) : le serveur ne garde
 # aucune entité, rien n'est à nettoyer après un arrêt. Un bloc posé est noté dans les données du tronçon (chunk).
 # Un lucky block déjà donné suit le fichier de sa couleur : nom, description ou tête changés, les objets en jeu
@@ -51,6 +57,8 @@
 #       volume: 0.6
 #       hauteur: 0.8
 #     lumiere: true                     La tête reste éclairée, même dans le noir.
+#   scenes:                             Poids des mises en scène pour cette couleur (facultatif) : chaque nom donné
+#     bombe: 4                          remplace celui de scenes.poids ci-dessous, les autres gardent le leur.
 #   tirages:                            Un tirage par clé (son identifiant), dans l'ordre du fichier.
 #     bouteille-xp:
 #       nom: "Bouteille de 500 XP"      Nom pour le staff (éditeur, /shluckyblocks list).
@@ -95,6 +103,52 @@ animation:
   # Tick de l'animation où le tirage est remis au joueur (0 : à la casse). Un joueur qui part avant le reçoit en
   # partant.
   recompense: 16
+
+# Butin des tirages, posé au sol au lieu d'arriver dans l'inventaire.
+butin:
+  # false : le butin arrive dans l'inventaire comme une commande /give, sans mise en scène.
+  au-sol: true
+  # Secondes pendant lesquelles seul celui qui a cassé peut ramasser le butin (0 : tout le monde, tout de suite).
+  reserve: 30
+  # Secondes au bout desquelles le butin pas encore ramassé rejoint le joueur, s'il est encore à côté (0 : jamais ;
+  # il reste alors au sol sans disparaître).
+  retour: 90
+  # Un objet du butin qui tombe plus bas que ce nombre de blocs sous le lucky block (bord de l'île) est rattrapé :
+  # rendu au joueur, ou reposé à l'endroit du lucky block s'il est parti.
+  rattrapage: 6
+  # Un joueur à plus de cette distance du lucky block quand le butin sort (téléporté entre-temps) le reçoit dans son
+  # inventaire, comme un joueur qui se déconnecte.
+  distance: 32
+
+# Mises en scène de la casse, une par casse, tirée selon les poids (une couleur peut avoir les siens : section scenes
+# de son fichier). Elles montrent le tirage déjà fait, sans rien y changer. Poids 0 : jamais.
+#   eclat      Le butin jaillit d'un coup.
+#   fontaine   Le butin monte haut, un objet après l'autre (les piles en morceaux), et retombe autour.
+#   pluie      Le butin tombe du ciel autour du lucky block (au-dessus d'un sol, sous le plafond).
+#   bombe      Une TNT clignote avec un compte à rebours, puis explose sans dégât ni bloc cassé : la vue tremble
+#              et le butin est projeté plus loin.
+#   roulette   Les icônes des tirages de la couleur défilent au-dessus du bloc, ralentissent et s'arrêtent sur le
+#              tirage sorti, puis le butin en tombe. Seulement pour une couleur qui a au moins
+#              roulette.icones-min icônes de tirages différentes.
+scenes:
+  poids:
+    eclat: 3
+    fontaine: 3
+    pluie: 2
+    bombe: 2
+    roulette: 3
+  bombe:
+    # Durée du compte à rebours, en ticks (20 = 1 seconde).
+    duree: 60
+  pluie:
+    # Hauteur d'où tombe le butin, en blocs au-dessus du lucky block (3 à 12).
+    hauteur: 7
+  roulette:
+    icones-min: 3
+  # Un tirage dont la chance est à ce pourcentage ou moins est un gros lot : feu d'artifice, fanfare et butin qui
+  # brille (0 : jamais).
+  gros-lot:
+    seuil: 2.0
 
 # Éditeur en jeu (/shluckyblocks editor).
 editeur:

@@ -114,6 +114,20 @@ final class FichierCouleur {
         Couleur.Son son = son(y.getConfigurationSection("effets.son"), log, fichier + " effets.son");
         boolean lumiere = y.getBoolean("effets.lumiere", true);
 
+        java.util.Map<String, Integer> scenes = null;
+        ConfigurationSection sc = y.getConfigurationSection("scenes");
+        if (sc != null) {
+            scenes = new java.util.LinkedHashMap<>();
+            for (String nomScene : sc.getKeys(false)) {
+                if (!Scenes.NOMS.contains(nomScene)) {
+                    log.warning(fichier + " scenes." + nomScene + " : mise en scène inconnue (" + String.join(", ", Scenes.NOMS) + "), ignorée.");
+                    continue;
+                }
+                scenes.put(nomScene, Math.max(0, sc.getInt(nomScene, 0)));
+            }
+            scenes = java.util.Map.copyOf(scenes);
+        }
+
         List<Tirage> tirages = new ArrayList<>();
         ConfigurationSection t = y.getConfigurationSection("tirages");
         if (t != null) {
@@ -140,7 +154,7 @@ final class FichierCouleur {
                 tirages.add(new Tirage(idTirage, s.getString("nom", idTirage), poids, icone, s.getStringList("commandes")));
             }
         }
-        return Couleur.creer(id, nomFichier, TEXTE.serialize(nom), objet, bloc, mondes, animation, particule, son, lumiere, tirages);
+        return Couleur.creer(id, nomFichier, TEXTE.serialize(nom), objet, bloc, mondes, animation, particule, son, lumiere, scenes, tirages);
     }
 
     static Couleur.Son son(ConfigurationSection s, Logger log, String ou) {

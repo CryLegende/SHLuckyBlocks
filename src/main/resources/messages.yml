@@ -6,6 +6,12 @@
 # Pose et casse
 monde-interdit: "<gray><bold>« <red>SH <dark_gray>»</bold> <gray>Un lucky block ne se pose et ne se casse que <red>sur votre île<gray>."
 chapeau-interdit: "<gray><bold>« <red>SH <dark_gray>»</bold> <gray>Un lucky block ne se porte <red>pas sur la tête<gray>."
+# Butin et mises en scène (barre au-dessus de l'inventaire ; texte au-dessus de la bombe)
+butin:
+  rattrape: "<gray>Votre butin a été <green>rattrapé <gray>avant de tomber dans le vide."
+scenes:
+  bombe: "<red><bold>Ça va sauter !"
+  bombe-compte: "<red><bold>{secondes}"
 couleur-retiree: "<gray><bold>« <red>SH <dark_gray>»</bold> <gray>Ce lucky block n'existe plus, il ne peut <red>pas être posé<gray>."
 
 # Commandes
@@ -22,6 +28,7 @@ liste:
   ligne: "<dark_gray> • <click:run_command:'/shluckyblocks list {couleur}'><hover:show_text:'<gray>Voir les tirages'><yellow>{couleur}</hover></click> <dark_gray>- <gray>{nom} <dark_gray>- <gray>{nombre} tirage(s), poids total {total}, {sorties} casse(s)"
   statistiques: "<dark_gray> {casses} casse(s) depuis le démarrage, {micro} µs par casse (sans les commandes lancées), {poses} posé(s) dans les tronçons chargés, {tour} µs par tour d'affichage."
   couleur-titre: "<gray><bold>« <yellow>SH <dark_gray>»</bold> <yellow>{nom} <dark_gray>({couleur}) <gray>: {nombre} tirage(s), poids total <yellow>{total}"
+  couleur-scenes: "<dark_gray> Mises en scène : <gray>{scenes}"
   couleur-ligne: "<dark_gray> • <yellow>{pourcentage} % <dark_gray>(poids {poids}) <gray>{nom} <dark_gray>- {tirage}, sorti {sorties} fois"
 recharge:
   fait: "<gray><bold>« <green>SH <dark_gray>»</bold> <gray>SHLuckyBlocks rechargé : <green>{nombre} couleur(s)<gray>."

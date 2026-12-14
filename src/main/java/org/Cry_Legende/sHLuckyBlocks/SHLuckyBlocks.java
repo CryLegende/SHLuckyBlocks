@@ -55,6 +55,8 @@ public final class SHLuckyBlocks extends JavaPlugin {
     private volatile Reglages reglages;
     private Poses poses;
     private Affichage affichage;
+    private Butin butin;
+    private Scenes scenes;
     private Editeur editeur;
     private Dialogues dialogues;
     private DialogBlindness aveuglement;
@@ -86,6 +88,8 @@ public final class SHLuckyBlocks extends JavaPlugin {
 
         poses = new Poses(this);
         affichage = new Affichage(this, poses);
+        butin = new Butin(this);
+        scenes = new Scenes(this);
         aveuglement = new DialogBlindness(this, reglages.aveugler());
         dialogues = new Dialogues(this, aveuglement);
         editeur = new Editeur(this);
@@ -93,8 +97,10 @@ public final class SHLuckyBlocks extends JavaPlugin {
         pm.registerEvents(dialogues, this);
         pm.registerEvents(editeur, this);
         pm.registerEvents(new Ecouteur(this), this);
+        pm.registerEvents(butin, this);
         poses.lireCharges();
         affichage.demarrer();
+        scenes.demarrer();
 
         Commande commande = new Commande(this);
         PluginCommand c = Objects.requireNonNull(getCommand("shluckyblocks"));
@@ -106,6 +112,7 @@ public final class SHLuckyBlocks extends JavaPlugin {
     @Override
     public void onDisable() {
         if (editeur != null) editeur.fermerTout();
+        if (scenes != null) scenes.arreter();
         if (affichage != null) affichage.arreter();
         if (conversion != null) conversion.arreter();
         if (dialogues != null) dialogues.vider();
@@ -192,7 +199,32 @@ public final class SHLuckyBlocks extends JavaPlugin {
                 FichierCouleur.son(config.getConfigurationSection("sons.clic"), getLogger(), "config.yml sons.clic"),
                 FichierCouleur.son(config.getConfigurationSection("sons.validation"), getLogger(), "config.yml sons.validation"),
                 FichierCouleur.son(config.getConfigurationSection("sons.refus"), getLogger(), "config.yml sons.refus"),
+                new Reglages.ReglesButin(
+                        config.getBoolean("butin.au-sol", true),
+                        Math.max(0, config.getInt("butin.reserve", 30)),
+                        Math.max(0, config.getInt("butin.retour", 90)),
+                        Math.max(1, config.getInt("butin.rattrapage", 6)),
+                        Math.max(4, config.getDouble("butin.distance", 32))),
+                new Reglages.ReglesScenes(
+                        poidsScenes(config),
+                        Math.max(20, config.getInt("scenes.bombe.duree", 60)),
+                        Math.max(3, Math.min(12, config.getInt("scenes.pluie.hauteur", 7))),
+                        Math.max(2, config.getInt("scenes.roulette.icones-min", 3)),
+                        Math.max(0, config.getDouble("scenes.gros-lot.seuil", 2.0))),
                 messages, couleurs, Set.copyOf(blocs));
+    }
+
+    /** Poids des mises en scène dans config.yml (scenes.poids), dans l'ordre de {@link Scenes#NOMS}. */
+    private Map<String, Integer> poidsScenes(YamlConfiguration config) {
+        Map<String, Integer> p = new LinkedHashMap<>();
+        for (String nom : Scenes.NOMS) p.put(nom, Math.max(0, config.getInt("scenes.poids." + nom, 0)));
+        org.bukkit.configuration.ConfigurationSection s = config.getConfigurationSection("scenes.poids");
+        if (s != null) {
+            for (String cle : s.getKeys(false)) {
+                if (!Scenes.NOMS.contains(cle)) getLogger().warning("config.yml scenes.poids." + cle + " : mise en scène inconnue (" + String.join(", ", Scenes.NOMS) + "), ignorée.");
+            }
+        }
+        return Collections.unmodifiableMap(p);
     }
 
     private Material materiau(YamlConfiguration config, String chemin, Material defaut) {
@@ -269,6 +301,14 @@ public final class SHLuckyBlocks extends JavaPlugin {
         return affichage;
     }
 
+    Butin butin() {
+        return butin;
+    }
+
+    Scenes scenes() {
+        return scenes;
+    }
+
     Editeur editeur() {
         return editeur;
     }
@@ -337,7 +377,7 @@ public final class SHLuckyBlocks extends JavaPlugin {
             List<String> commandes = new ArrayList<>(tirage.commandes().size());
             for (String c : tirage.commandes()) commandes.add(c.replace("{joueur}", nom));
             String ou = couleur.id() + "/" + tirage.id();
-            recompense = new Affichage.Recompense(joueur.getUniqueId(), () -> commandes.forEach(c -> lancer(ou, c)));
+            recompense = new Affichage.Recompense(joueur.getUniqueId(), tirage, () -> commandes.forEach(c -> lancer(ou, c)));
         } else {
             getLogger().warning("Lucky block " + couleur.id() + " cassé par " + joueur.getName() + " : aucun tirage avec un poids.");
         }
@@ -426,6 +466,12 @@ public final class SHLuckyBlocks extends JavaPlugin {
     /** Texte d'une clé de messages.yml. */
     void message(CommandSender destinataire, String cle, String... valeurs) {
         envoyer(destinataire, brut(cle), valeurs);
+    }
+
+    /** Texte d'une clé de messages.yml dans la barre au-dessus de l'inventaire ; un texte vide n'est pas envoyé. */
+    void barre(Player joueur, String cle, String... valeurs) {
+        String t = brut(cle);
+        if (!t.isEmpty()) joueur.sendActionBar(texte(t, valeurs));
     }
 
     /** Texte brut d'une clé ; une clé absente du fichier du serveur prend le texte du jar. */

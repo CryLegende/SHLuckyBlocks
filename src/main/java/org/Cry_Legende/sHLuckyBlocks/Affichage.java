@@ -75,11 +75,14 @@ final class Affichage implements Listener {
     /** Une récompense en attente de la fin de l'animation : lancée une seule fois, au plus tard au départ du joueur. */
     static final class Recompense {
         final UUID joueur;
+        /** Tirage sorti (mise en scène : gros lot, icône de la roulette). */
+        final Tirage tirage;
         final Runnable action;
         final AtomicBoolean faite = new AtomicBoolean();
 
-        Recompense(UUID joueur, Runnable action) {
+        Recompense(UUID joueur, Tirage tirage, Runnable action) {
             this.joueur = joueur;
+            this.tirage = tirage;
             this.action = action;
         }
 
@@ -91,13 +94,17 @@ final class Affichage implements Listener {
     private static final class Animation {
         final Poses.Pose pose;
         final Couleur couleur;
+        final Player casseur;
         final List<Player> spectateurs;
         final Recompense recompense;
+        /** La mise en scène a commencé : c'est elle qui remet la récompense. */
+        boolean scene;
         int tick;
 
-        Animation(Poses.Pose pose, Couleur couleur, List<Player> spectateurs, Recompense recompense) {
+        Animation(Poses.Pose pose, Couleur couleur, Player casseur, List<Player> spectateurs, Recompense recompense) {
             this.pose = pose;
             this.couleur = couleur;
+            this.casseur = casseur;
             this.spectateurs = spectateurs;
             this.recompense = recompense;
         }
@@ -314,9 +321,11 @@ final class Affichage implements Listener {
                 envoyer(j, paquets);
             }
         }
-        if (recompense != null && (r.animRecompense() <= 0 || !casseur.isOnline())) remettre(recompense);
+        Animation a = new Animation(p, c, casseur, spectateurs, recompense);
+        if (recompense != null && !casseur.isOnline()) remettre(recompense);
+        else if (recompense != null && r.animRecompense() <= 0) scene(a);
         animees.add(p);
-        animations.add(new Animation(p, c, spectateurs, recompense));
+        animations.add(a);
         if (animateur == null) animateur = plugin.getServer().getScheduler().runTaskTimer(plugin, this::animer, 1L, 1L);
     }
 
@@ -325,13 +334,35 @@ final class Affichage implements Listener {
         enAttente.computeIfAbsent(recompense.joueur, u -> new CopyOnWriteArrayList<>()).add(recompense);
     }
 
-    private void remettre(Recompense recompense) {
+    /** La récompense quitte l'attente et part telle quelle (objets dans l'inventaire). N'importe quel fil. */
+    void remettre(Recompense recompense) {
+        if (recompense == null) return;
+        sortir(recompense);
+        recompense.lancer();
+    }
+
+    /**
+     * La récompense quitte l'attente ; rend vrai si elle n'est pas encore partie : l'appelant la lance lui-même (une
+     * seule fois en tout).
+     */
+    boolean prendre(Recompense recompense) {
+        sortir(recompense);
+        return recompense.faite.compareAndSet(false, true);
+    }
+
+    private void sortir(Recompense recompense) {
         List<Recompense> liste = enAttente.get(recompense.joueur);
         if (liste != null) {
             liste.remove(recompense);
             if (liste.isEmpty()) enAttente.remove(recompense.joueur, liste);
         }
-        recompense.lancer();
+    }
+
+    /** La tête a éclaté : la mise en scène prend la récompense. */
+    private void scene(Animation a) {
+        if (a.scene || a.recompense == null) return;
+        a.scene = true;
+        plugin.scenes().lancer(a.pose, a.couleur, a.casseur, a.recompense, a.spectateurs);
     }
 
     /** Une étape de chaque animation en cours, à chaque tick. */
@@ -350,7 +381,7 @@ final class Affichage implements Listener {
                     }
                     if (vu != null && vu.isEmpty()) vues.remove(j.getUniqueId());
                 }
-                if (a.recompense != null) remettre(a.recompense);
+                scene(a);
             }
         }
         if (animations.isEmpty() && animateur != null) {
@@ -367,7 +398,7 @@ final class Affichage implements Listener {
         int duree = a.couleur.animation() ? Math.max(1, Math.min(r.animDuree(), MAX_DEPLACEMENT)) : 0;
         int eclat = Math.max(1, r.animEclat());
         int t = a.tick;
-        if (a.recompense != null && t >= r.animRecompense()) remettre(a.recompense);
+        if (a.recompense != null && t >= r.animRecompense()) scene(a);
         boolean depart = false;
         Quaternion4f rotation = null;
         float taille = 0;
@@ -474,7 +505,7 @@ final class Affichage implements Listener {
      * Envoie la liste à un joueur, d'un bloc, sur le fil réseau de sa connexion (qui encode et écrit) : le fil principal
      * ne fait que remettre le lot. Les paquets ne doivent plus changer après l'appel.
      */
-    private static void envoyer(Player joueur, List<PacketWrapper<?>> paquets) {
+    static void envoyer(Player joueur, List<PacketWrapper<?>> paquets) {
         if (paquets.isEmpty()) return;
         try {
             User user = PacketEvents.getAPI().getPlayerManager().getUser(joueur);

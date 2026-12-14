@@ -106,6 +106,12 @@ final class Commande implements TabExecutor {
             }
             plugin.message(s, "liste.couleur-titre", "{nom}", c.titre(), "{couleur}", c.id(),
                     "{nombre}", String.valueOf(c.tirages().size()), "{total}", String.valueOf(c.total()));
+            StringBuilder scenes = new StringBuilder();
+            for (java.util.Map.Entry<String, Integer> e : plugin.scenes().poids(c).entrySet()) {
+                if (!scenes.isEmpty()) scenes.append(", ");
+                scenes.append(e.getKey()).append(' ').append(e.getValue()).append(" (").append(plugin.scenes().jouees(e.getKey())).append(')');
+            }
+            plugin.message(s, "liste.couleur-scenes", "{scenes}", scenes.toString());
             for (Tirage t : c.tirages()) {
                 plugin.message(s, "liste.couleur-ligne", "{pourcentage}", c.pourcentage(t.poids()), "{poids}", String.valueOf(t.poids()),
                         "{nom}", t.nom(), "{tirage}", t.id(), "{sorties}", String.valueOf(plugin.sorties(c, t)));
