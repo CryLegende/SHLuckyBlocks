@@ -46,6 +46,10 @@ Prévu pour : **Opale** (pas encore installé).
 
 Chaque changement sert aux casses suivantes tout de suite et réécrit le fichier de la couleur d'un coup, en gardant le reste du fichier tel quel ; le fichier reste modifiable à la main (puis `/shluckyblocks reload`).
 
+### Commande inconnue
+
+À la validation d'un tirage, une commande dont le serveur ne connaît pas le nom est signalée dans une fenêtre : « Corriger » rouvre le tirage, « Enregistrer quand même » la garde (le plugin qui la porte peut être absent). Au démarrage et au rechargement, une ligne de la console liste les tirages qui en portent.
+
 ## Dépendances
 
 - Requise : `packetevents` (têtes et animation envoyées par paquets).

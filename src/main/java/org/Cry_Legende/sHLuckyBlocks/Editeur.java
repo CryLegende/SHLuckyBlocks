@@ -441,19 +441,62 @@ final class Editeur implements Listener {
                 if (s.startsWith("/")) s = s.substring(1).strip();
                 if (!s.isEmpty()) lignes.add(s);
             }
-            List<Tirage> tirages = new ArrayList<>(actuelle.tirages());
-            if (ancien == null) {
-                tirages.add(new Tirage(idLibre(actuelle, slug(nomLu)), nomLu, poidsEntier, null, lignes));
+            List<String> inconnues = plugin.commandesInconnues(lignes);
+            if (inconnues.isEmpty()) {
+                enregistrerTirage(j, c.id(), idTirage, nomLu, poidsEntier, lignes);
             } else {
-                tirages.set(actuelle.index(ancien.id()), new Tirage(ancien.id(), nomLu, poidsEntier, ancien.icone(), lignes));
+                dialogueInconnues(j, c, idTirage, nomLu, poidsEntier, poidsLu, cmdsLues, lignes, inconnues);
             }
-            if (plugin.changerTirages(actuelle.id(), tirages, j) == null) return;
-            plugin.jouer(j, plugin.reglages().sonValidation());
-            plugin.message(j, ancien == null ? "editeur.ajoute" : "editeur.enregistre", "{nom}", nomLu, "{couleur}", actuelle.id());
-            rafraichir(actuelle.id());
-            if (ancien == null) ouvrirCouleur(j, actuelle.id(), (tirages.size() - 1) / PAR_PAGE);
-            else ouvrirTirage(j, actuelle.id(), ancien.id());
         });
+    }
+
+    /**
+     * Des commandes dont le serveur ne connaît pas le nom : rien n'est encore écrit. « Enregistrer » les garde quand même (le
+     * plugin qui les porte peut être absent pour le moment), « Corriger » rouvre le tirage tel qu'il vient d'être écrit.
+     */
+    private void dialogueInconnues(Player joueur, Couleur c, String idTirage, String nom, int poids, String poidsLu, String saisie,
+                                   List<String> lignes, List<String> inconnues) {
+        List<String> texte = new ArrayList<>();
+        texte.add(plugin.brut("editeur.inconnues-texte"));
+        for (String commande : inconnues.subList(0, Math.min(8, inconnues.size()))) {
+            texte.add(SHLuckyBlocks.remplacer(plugin.brut("editeur.inconnues-ligne"), "{commande}", echapper(commande)));
+        }
+        Dialogues.Ecran ecran = new Dialogues.Ecran(
+                List.of(plugin.brut("editeur.dialogue-entete"), plugin.brut("editeur.inconnues-titre")), texte, List.of(),
+                plugin.brut("editeur.inconnues-enregistrer"), plugin.brut("editeur.inconnues-corriger"));
+        plugin.jouer(joueur, plugin.reglages().sonRefus());
+        plugin.dialogues().afficher(joueur, "inconnues", ecran, (j, valeurs) -> {
+            if (!j.hasPermission("shluckyblocks.admin.editor")) return;
+            if (valeurs != null) {
+                enregistrerTirage(j, c.id(), idTirage, nom, poids, lignes);
+                return;
+            }
+            Couleur actuelle = plugin.reglages().couleurs().get(c.id());
+            if (actuelle != null) {
+                dialogueTirage(j, actuelle, idTirage == null ? null : actuelle.tirage(idTirage), nom, poidsLu, saisie, null);
+            }
+        });
+    }
+
+    private void enregistrerTirage(Player j, String couleur, String idTirage, String nomLu, int poidsEntier, List<String> lignes) {
+        Couleur actuelle = plugin.reglages().couleurs().get(couleur);
+        Tirage ancien = idTirage == null || actuelle == null ? null : actuelle.tirage(idTirage);
+        if (actuelle == null || (idTirage != null && ancien == null)) {
+            plugin.message(j, "editeur.tirage-disparu");
+            return;
+        }
+        List<Tirage> tirages = new ArrayList<>(actuelle.tirages());
+        if (ancien == null) {
+            tirages.add(new Tirage(idLibre(actuelle, slug(nomLu)), nomLu, poidsEntier, null, lignes));
+        } else {
+            tirages.set(actuelle.index(ancien.id()), new Tirage(ancien.id(), nomLu, poidsEntier, ancien.icone(), lignes));
+        }
+        if (plugin.changerTirages(actuelle.id(), tirages, j) == null) return;
+        plugin.jouer(j, plugin.reglages().sonValidation());
+        plugin.message(j, ancien == null ? "editeur.ajoute" : "editeur.enregistre", "{nom}", nomLu, "{couleur}", actuelle.id());
+        rafraichir(actuelle.id());
+        if (ancien == null) ouvrirCouleur(j, actuelle.id(), (tirages.size() - 1) / PAR_PAGE);
+        else ouvrirTirage(j, actuelle.id(), ancien.id());
     }
 
     private void dialoguePoids(Player joueur, Couleur c, Tirage t, String erreur) {

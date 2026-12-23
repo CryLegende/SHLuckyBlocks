@@ -107,6 +107,8 @@ public final class SHLuckyBlocks extends JavaPlugin {
         c.setExecutor(commande);
         c.setTabCompleter(commande);
         getLogger().info(reglages.couleurs().size() + " couleur(s) chargée(s), " + poses.nombre() + " lucky block(s) posé(s) dans les tronçons chargés.");
+        // au premier tick : toutes les commandes des autres plugins sont alors enregistrées
+        getServer().getScheduler().runTask(this, this::controlerCommandes);
     }
 
     @Override
@@ -149,6 +151,7 @@ public final class SHLuckyBlocks extends JavaPlugin {
         aveuglement.setEnabled(reglages.aveugler());
         affichage.recharger();
         editeur.rafraichirTout();
+        controlerCommandes();
         return problemes;
     }
 
@@ -392,6 +395,38 @@ public final class SHLuckyBlocks extends JavaPlugin {
             return;
         }
         getServer().getScheduler().runTask(this, () -> affichage.casse(pose, couleur, joueur, r));
+    }
+
+    /** Les commandes de cette liste dont le serveur ne connaît pas le nom (un nom qui contient {joueur} ne se juge pas). */
+    List<String> commandesInconnues(List<String> commandes) {
+        List<String> inconnues = new ArrayList<>();
+        for (String commande : commandes) {
+            String nom = commande.strip();
+            if (nom.startsWith("/")) nom = nom.substring(1);
+            int espace = nom.indexOf(' ');
+            if (espace >= 0) nom = nom.substring(0, espace);
+            if (!nom.isEmpty() && nom.indexOf('{') < 0 && getServer().getCommandMap().getCommand(nom.toLowerCase(Locale.ROOT)) == null) {
+                inconnues.add(commande);
+            }
+        }
+        return inconnues;
+    }
+
+    /** Une ligne en console quand des tirages portent des commandes inconnues ; rien sinon. */
+    private void controlerCommandes() {
+        List<String> trouvees = new ArrayList<>();
+        for (Couleur couleur : reglages.couleurs().values()) {
+            for (Tirage tirage : couleur.tirages()) {
+                for (String commande : commandesInconnues(tirage.commandes())) {
+                    trouvees.add(couleur.id() + "/" + tirage.id() + " « " + commande + " »");
+                }
+            }
+        }
+        if (!trouvees.isEmpty()) {
+            getLogger().warning(trouvees.size() + " commande(s) inconnue(s) dans les tirages : "
+                    + String.join(", ", trouvees.subList(0, Math.min(10, trouvees.size())))
+                    + (trouvees.size() > 10 ? " … et " + (trouvees.size() - 10) + " autre(s)" : ""));
+        }
     }
 
     private void lancer(String ou, String commande) {

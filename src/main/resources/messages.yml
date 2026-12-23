@@ -122,6 +122,12 @@ editeur:
   dialogue-supprimer: "<white>Supprimer « {nom} » ?"
   dialogue-supprimer-texte: "<gray>Le tirage quitte la table de la couleur. Les autres pourcentages sont recalculés."
   dialogue-aide: "<gray>Une commande par ligne, lancée par la console. <yellow>{joueur} <gray>: pseudo de celui qui casse le lucky block."
+  # Commandes dont le serveur ne connaît pas le nom, à la validation d'un tirage
+  inconnues-titre: "<gold>Commande inconnue"
+  inconnues-texte: "<gray>Le serveur ne connaît pas :"
+  inconnues-ligne: "<yellow>{commande}"
+  inconnues-enregistrer: "<gold>Enregistrer quand même"
+  inconnues-corriger: "<green>Corriger"
   champ-nom: "Nom (pour le staff)"
   champ-poids: "Poids (0 : mis de côté)"
   champ-commandes: "Commandes"
