@@ -8,6 +8,19 @@ depend:
   - packetevents
 softdepend:
   - ViaVersion
+  # Les plugins dont un tirage lance une commande (couleurs/*.yml et les listes de /rc) : démarrés avant celui-ci, donc
+  # arrêtés après lui. Le butin donné pendant l'arrêt du serveur trouve encore leurs commandes. Sans SHCrates, qui démarre
+  # après celui-ci (ses lots donnent des lucky blocks) : les deux feraient une boucle.
+  - BlockDisplayCreator
+  - SHCoffres
+  - SHCommands
+  - SHEggDragonBoss
+  - SHEnchants
+  - SHPlaceholderUtils
+  - SHTempAttributes
+  - SHVouchers
+  - SHWithdraw
+  - WildStacker
 
 commands:
   shluckyblocks:

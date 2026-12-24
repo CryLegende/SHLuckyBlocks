@@ -54,6 +54,7 @@ Chaque changement sert aux casses suivantes tout de suite et réécrit le fichie
 
 - Requise : `packetevents` (têtes et animation envoyées par paquets).
 - Optionnelle : `ViaVersion` (les clients trop anciens pour les dialogues sont prévenus).
+- Ordre d'arrêt : les plugins dont un tirage lance une commande sont déclarés dans `plugin.yml` (`softdepend`). Ils démarrent avant SHLuckyBlocks et s'arrêtent après lui ; un nouveau plugin utilisé par un tirage s'y ajoute, sauf SHCrates, qui démarre après.
 
 ## Commandes
 
