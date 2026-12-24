@@ -54,6 +54,8 @@ public final class SHLuckyBlocks extends JavaPlugin {
     private static final List<String> ANCIENNES_COULEURS = List.of("white", "orange", "magenta", "light_blue", "yellow",
             "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black", "tinted", "iced");
 
+    /** Fil principal du serveur ; sur DivineMC, isPrimaryThread() répond aussi vrai sur les fils des mondes. */
+    private Thread filPrincipal;
     private NamespacedKey cleCouleur;
     private volatile Reglages reglages;
     private Poses poses;
@@ -73,7 +75,8 @@ public final class SHLuckyBlocks extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        // Un premier chargement à chaud n'enregistre pas toujours les permissions du plugin.yml
+        filPrincipal = Thread.currentThread();
+        Socle.demarrer(this);
         PluginManager pm = getServer().getPluginManager();
         for (Permission permission : getPluginMeta().getPermissions()) {
             if (pm.getPermission(permission.getName()) == null) pm.addPermission(permission);
@@ -369,8 +372,21 @@ public final class SHLuckyBlocks extends JavaPlugin {
         return c == null ? null : c.modele();
     }
 
+    /**
+     * Donne des lucky blocks. Sur le fil principal, tout de suite : un joueur qui part, un serveur qui s'arrête ou un autre
+     * lucky block dont c'est le butin n'attendent pas le tick suivant. D'un autre fil, sur celui du joueur.
+     */
     void donner(Player joueur, Couleur couleur, int quantite) {
-        Dons.donner(joueur, couleur.objet(quantite));
+        if (surFilPrincipal()) {
+            Dons.donner(joueur, couleur.objet(quantite));
+        } else {
+            joueur.getScheduler().run(this, t -> Dons.donner(joueur, couleur.objet(quantite)), () -> getLogger().warning(
+                    joueur.getName() + " est parti avant de recevoir " + quantite + " lucky block(s) " + couleur.id() + "."));
+        }
+    }
+
+    boolean surFilPrincipal() {
+        return Thread.currentThread() == filPrincipal;
     }
 
     // ------------------------------------------------------------------ casse

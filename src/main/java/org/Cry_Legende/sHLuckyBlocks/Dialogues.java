@@ -171,7 +171,7 @@ final class Dialogues implements Listener {
         } catch (RuntimeException ignored) {
             // réponse illisible : champs vides
         }
-        if (plugin.getServer().isPrimaryThread()) traiter(joueur, id, lus);
+        if (plugin.surFilPrincipal()) traiter(joueur, id, lus);
         else plugin.getServer().getScheduler().runTask(plugin, () -> traiter(joueur, id, lus));
     }
 

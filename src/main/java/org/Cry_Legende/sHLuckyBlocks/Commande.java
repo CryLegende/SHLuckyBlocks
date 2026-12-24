@@ -89,10 +89,8 @@ final class Commande implements TabExecutor {
                 return;
             }
         }
-        int n = quantite;
-        // Le don se fait sur le fil du joueur (inventaire, reste posé sur lui)
-        cible.getScheduler().run(plugin, t -> plugin.donner(cible, couleur, n), null);
-        plugin.message(s, "donne", "{quantite}", String.valueOf(n), "{nom}", couleur.titre(), "{couleur}", couleur.id(),
+        plugin.donner(cible, couleur, quantite);
+        plugin.message(s, "donne", "{quantite}", String.valueOf(quantite), "{nom}", couleur.titre(), "{couleur}", couleur.id(),
                 "{joueur}", cible.getName());
     }
 
