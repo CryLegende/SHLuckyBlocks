@@ -59,6 +59,7 @@ public final class SHLuckyBlocks extends JavaPlugin {
     private Thread filPrincipal;
     private NamespacedKey cleCouleur;
     private volatile Reglages reglages;
+    private volatile Set<String> illisibles = Set.of();
     private Poses poses;
     private Affichage affichage;
     private Butin butin;
@@ -275,6 +276,7 @@ public final class SHLuckyBlocks extends JavaPlugin {
         if (fichiers == null) fichiers = new File[0];
         Arrays.sort(fichiers);
         Map<String, Couleur> couleurs = new LinkedHashMap<>();
+        Set<String> perdues = new HashSet<>();
         for (File f : fichiers) {
             String id = f.getName().substring(0, f.getName().length() - 4).toLowerCase(Locale.ROOT);
             String nom = "couleurs/" + f.getName();
@@ -288,8 +290,10 @@ public final class SHLuckyBlocks extends JavaPlugin {
                 Couleur ancienne = avant == null ? null : avant.couleurs().get(id);
                 problemes.add(nom + " illisible (" + detail(e) + ")" + (ancienne != null ? ", version précédente gardée." : ", couleur pas chargée."));
                 if (ancienne != null) couleurs.put(id, ancienne);
+                else perdues.add(id);
             }
         }
+        illisibles = Set.copyOf(perdues);
         return Collections.unmodifiableMap(couleurs);
     }
 
@@ -305,6 +309,11 @@ public final class SHLuckyBlocks extends JavaPlugin {
 
     Reglages reglages() {
         return reglages;
+    }
+
+    /** Les couleurs dont le fichier ne se lit pas : leurs blocs posés ne se cassent pas en attendant qu'il soit corrigé. */
+    Set<String> illisibles() {
+        return illisibles;
     }
 
     Poses poses() {

@@ -15,6 +15,8 @@ scenes:
   bombe: "<red><bold>Ça va sauter !"
   bombe-compte: "<red><bold>{secondes}"
 couleur-retiree: "<gray><bold>« <red>SH <dark_gray>»</bold> <gray>Ce lucky block n'existe plus, il ne peut <red>pas être posé<gray>."
+# Casse d'un lucky block dont le fichier de couleur ne se lit pas (la console dit lequel) : rien n'est perdu
+couleur-illisible: "<gray><bold>« <red>SH <dark_gray>»</bold> <gray>Ce lucky block est <red>en panne <gray>pour l'instant. Laissez-le posé, il marchera de nouveau bientôt."
 
 # Commandes
 usage: "<gray><bold>« <yellow>SH <dark_gray>»</bold> <gray>Usage : <yellow>/{commande} <{sous-commandes}>"

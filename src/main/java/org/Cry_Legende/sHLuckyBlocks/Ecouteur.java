@@ -26,7 +26,6 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
-import java.util.Set;
 
 /**
  * Pose, casse et protection des lucky blocks. Sur Opale ces événements arrivent sur les fils des mondes : chaque
@@ -86,11 +85,16 @@ final class Ecouteur implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onCasse(BlockBreakEvent event) {
         Block b = event.getBlock();
-        if (!plugin.reglages().blocs().contains(b.getType())) return;
+        if (!peutEtre(b)) return;
         Poses.Pose p = plugin.poses().trouver(b);
         if (p == null) return;
         Couleur c = plugin.reglages().couleurs().get(p.couleur);
         Player joueur = event.getPlayer();
+        if (c == null && plugin.illisibles().contains(p.couleur)) {
+            event.setCancelled(true);
+            refuser(joueur, "couleur-illisible");
+            return;
+        }
         if (c != null && !c.autoriseDans(b.getWorld().getName(), plugin.reglages().mondes()) && !joueur.hasPermission(SHLuckyBlocks.BYPASS)) {
             event.setCancelled(true);
             refuser(joueur, "monde-interdit");
@@ -135,24 +139,27 @@ final class Ecouteur implements Listener {
         retirerLuckyBlocks(event.blockList());
     }
 
+    /** Tri rapide : le bloc d'une couleur, ou n'importe lequel tant que le fichier d'une couleur ne se lit pas. */
+    private boolean peutEtre(Block b) {
+        return plugin.reglages().blocs().contains(b.getType()) || !plugin.illisibles().isEmpty();
+    }
+
     private boolean contient(List<Block> blocs) {
-        Set<Material> verres = plugin.reglages().blocs();
         for (Block b : blocs) {
-            if (verres.contains(b.getType()) && plugin.poses().trouver(b) != null) return true;
+            if (peutEtre(b) && plugin.poses().trouver(b) != null) return true;
         }
         return false;
     }
 
     private void retirerLuckyBlocks(List<Block> blocs) {
-        Set<Material> verres = plugin.reglages().blocs();
-        blocs.removeIf(b -> verres.contains(b.getType()) && plugin.poses().trouver(b) != null);
+        blocs.removeIf(b -> peutEtre(b) && plugin.poses().trouver(b) != null);
     }
 
     /** Une entité (wither, bloc qui tombe…) ne change pas un lucky block. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEntiteBloc(EntityChangeBlockEvent event) {
         Block b = event.getBlock();
-        if (plugin.reglages().blocs().contains(b.getType()) && plugin.poses().trouver(b) != null) event.setCancelled(true);
+        if (peutEtre(b) && plugin.poses().trouver(b) != null) event.setCancelled(true);
     }
 
     /** Un distributeur ne pose ni ne fait porter un lucky block. */
