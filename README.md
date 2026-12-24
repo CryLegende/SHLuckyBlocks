@@ -16,7 +16,7 @@
 
 Un lucky block est une tête de couleur. Le joueur la pose sur son île : elle devient un bloc de verre de sa couleur, la tête flottant au milieu. Quand il le casse, la tête monte en tournant, grossit puis éclate dans des flammes, et un tirage est fait dans la table de la couleur : ses commandes partent par la console. Le butin ne va pas dans l'inventaire : il jaillit du lucky block et tombe au sol, selon une mise en scène tirée au sort (éclat, fontaine, pluie, bombe, roulette). Chaque couleur est un fichier de `couleurs/`, son identifiant est le nom du fichier.
 
-Prévu pour : **Opale** (pas encore installé).
+Utilisé sur : **Opale**.
 
 ## Un lucky block
 

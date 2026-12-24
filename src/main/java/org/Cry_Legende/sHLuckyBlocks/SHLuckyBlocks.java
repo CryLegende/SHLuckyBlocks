@@ -9,6 +9,7 @@ import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.socle.FichierConfig;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.SoundCategory;
@@ -18,7 +19,6 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.permissions.Permission;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -78,9 +78,6 @@ public final class SHLuckyBlocks extends JavaPlugin {
         filPrincipal = Thread.currentThread();
         Socle.demarrer(this);
         PluginManager pm = getServer().getPluginManager();
-        for (Permission permission : getPluginMeta().getPermissions()) {
-            if (pm.getPermission(permission.getName()) == null) pm.addPermission(permission);
-        }
         cleCouleur = new NamespacedKey(this, "couleur");
         ecritures = Executors.newSingleThreadExecutor(r -> {
             Thread t = new Thread(r, "SHLuckyBlocks-ecritures");
