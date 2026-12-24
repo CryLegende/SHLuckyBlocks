@@ -117,8 +117,7 @@ public final class SHLuckyBlocks extends JavaPlugin {
     @Override
     public void onDisable() {
         if (editeur != null) editeur.fermerTout();
-        if (scenes != null) scenes.arreter();
-        if (affichage != null) affichage.arreter();
+        toutRemettre();
         if (conversion != null) conversion.arreter();
         if (dialogues != null) dialogues.vider();
         if (aveuglement != null) aveuglement.shutdown();
@@ -133,6 +132,12 @@ public final class SHLuckyBlocks extends JavaPlugin {
         if (poses != null && poses.anciensConvertis() > 0) {
             getLogger().info(poses.anciensConvertis() + " lucky block(s) posé(s) d'un format plus ancien repris depuis le démarrage.");
         }
+    }
+
+    /** Les scènes et animations en cours s'arrêtent, chacun reçoit tout de suite ce qu'il attendait. Sans effet la deuxième fois. */
+    void toutRemettre() {
+        if (scenes != null) scenes.arreter();
+        if (affichage != null) affichage.arreter();
     }
 
     // ------------------------------------------------------------------ chargement

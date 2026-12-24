@@ -17,6 +17,7 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.world.ChunkUnloadEvent;
 import org.bukkit.event.world.EntitiesLoadEvent;
@@ -204,6 +205,17 @@ final class Ecouteur implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onMonde(WorldUnloadEvent event) {
         plugin.poses().oublierMonde(event.getWorld().getUID());
+    }
+
+    // ------------------------------------------------------------------ arrêt du serveur
+
+    /**
+     * Les plugins s'arrêtent l'un après l'autre, et la commande d'un plugin déjà arrêté ne donne plus rien : le butin en
+     * attente part avant le premier arrêt, quand ils sont encore tous là.
+     */
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onArret(PluginDisableEvent event) {
+        if (plugin.getServer().isStopping()) plugin.toutRemettre();
     }
 
     private void refuser(Player joueur, String cle) {
