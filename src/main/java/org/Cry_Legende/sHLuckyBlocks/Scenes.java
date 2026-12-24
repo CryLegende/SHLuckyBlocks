@@ -12,6 +12,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSp
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import io.github.retrooper.packetevents.util.SpigotReflectionUtil;
 import org.Cry_Legende.socle.Dons;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Particle;
@@ -62,19 +63,19 @@ final class Scenes implements Listener {
     static final List<String> NOMS = List.of("eclat", "fontaine", "pluie", "bombe", "roulette");
 
     // Données des présentoirs (protocole 26.x), comme dans Affichage
-    private static final int FLAGS = 0;
+    private static final int FLAGS = Numeros.DRAPEAUX;
     private static final byte BRILLANT = 0x40;
-    private static final int INTERPOLATION_DELAY = 8;
-    private static final int TRANSFORMATION_DURATION = 9;
-    private static final int SCALE = 12;
-    private static final int BILLBOARD = 15;
-    private static final int BRIGHTNESS = 16;
-    private static final int GLOW_COLOR = 22;
-    private static final int ITEM = 23;
-    private static final int ITEM_CONTEXT = 24;
-    private static final int TEXT = 23;
-    private static final int BACKGROUND = 25;
-    private static final int TEXT_FLAGS = 27;
+    private static final int INTERPOLATION_DELAY = Numeros.DELAI_FONDU;
+    private static final int TRANSFORMATION_DURATION = Numeros.DUREE_FONDU;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int BILLBOARD = Numeros.FACE_AU_JOUEUR;
+    private static final int BRIGHTNESS = Numeros.LUMIERE;
+    private static final int GLOW_COLOR = Numeros.COULEUR_CONTOUR;
+    private static final int ITEM = Numeros.OBJET;
+    private static final int ITEM_CONTEXT = Numeros.CONTEXTE_OBJET;
+    private static final int TEXT = Numeros.TEXTE;
+    private static final int BACKGROUND = Numeros.FOND;
+    private static final int TEXT_FLAGS = Numeros.STYLE_TEXTE;
     private static final byte CONTEXT_GUI = 6;
     private static final byte CONTEXT_FIXED = 8;
     private static final byte FACE_AU_JOUEUR = 3;

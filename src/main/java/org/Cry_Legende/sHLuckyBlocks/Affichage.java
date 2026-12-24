@@ -15,6 +15,7 @@ import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEn
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerEntityTeleport;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerSpawnEntity;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
+import org.Cry_Legende.socle.Numeros;
 import org.bukkit.Location;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -53,14 +54,14 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class Affichage implements Listener {
 
     // Données des présentoirs (protocole 26.x, traduit par ViaBackwards pour les clients plus anciens)
-    private static final int INTERPOLATION_DELAY = 8;
-    private static final int TRANSFORMATION_DURATION = 9;
-    private static final int POS_ROT_DURATION = 10;
-    private static final int SCALE = 12;
-    private static final int LEFT_ROTATION = 13;
-    private static final int BRIGHTNESS = 16;
-    private static final int ITEM = 23;
-    private static final int ITEM_CONTEXT = 24;
+    private static final int INTERPOLATION_DELAY = Numeros.DELAI_FONDU;
+    private static final int TRANSFORMATION_DURATION = Numeros.DUREE_FONDU;
+    private static final int POS_ROT_DURATION = Numeros.DUREE_DEPLACEMENT;
+    private static final int SCALE = Numeros.ECHELLE;
+    private static final int LEFT_ROTATION = Numeros.ROTATION_GAUCHE;
+    private static final int BRIGHTNESS = Numeros.LUMIERE;
+    private static final int ITEM = Numeros.OBJET;
+    private static final int ITEM_CONTEXT = Numeros.CONTEXTE_OBJET;
     private static final byte CONTEXT_FIXED = 8;
     /** Lumière du bloc et du ciel au maximum : la tête reste éclairée dans le noir. */
     private static final int PLEINE_LUMIERE = (15 << 4) | (15 << 20);
