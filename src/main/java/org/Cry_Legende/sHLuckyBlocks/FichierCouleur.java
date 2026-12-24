@@ -9,6 +9,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.socle.NomsJeu;
+import org.Cry_Legende.socle.FichierYaml;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Particle;
@@ -49,9 +50,15 @@ final class FichierCouleur {
     }
 
     static YamlConfiguration yaml(File fichier) throws IOException, InvalidConfigurationException {
+        String texte = texte(fichier);
         YamlConfiguration y = new YamlConfiguration();
         y.options().parseComments(true);
-        y.loadFromString(texte(fichier));
+        try {
+            y.loadFromString(texte);
+        } catch (InvalidConfigurationException e) {
+            FichierYaml.lire(fichier.getName(), texte); // la même erreur, en français et avec sa ligne
+            throw e;
+        }
         return y;
     }
 

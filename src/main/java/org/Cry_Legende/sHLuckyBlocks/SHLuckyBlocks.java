@@ -8,6 +8,7 @@ import org.Cry_Legende.socle.ConversionObjets;
 import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.socle.Dons;
 import org.Cry_Legende.socle.FichierConfig;
+import org.Cry_Legende.socle.FichierYaml;
 import org.Cry_Legende.socle.NomsJeu;
 import org.Cry_Legende.socle.Socle;
 import org.bukkit.Material;
@@ -164,10 +165,9 @@ public final class SHLuckyBlocks extends JavaPlugin {
     }
 
     private Reglages lire(Reglages avant, List<String> problemes) {
-        YamlConfiguration config = fichier("config.yml", problemes);
-        YamlConfiguration messages = fichier("messages.yml", problemes);
+        YamlConfiguration config = fichier("config.yml", avant, problemes);
+        YamlConfiguration messages = fichier("messages.yml", avant, problemes);
         if (messages == null) messages = avant != null ? avant.messages() : jar("messages.yml");
-        else messages.setDefaults(jar("messages.yml"));
         Map<String, Couleur> couleurs = lireCouleurs(avant, problemes);
         Set<Material> blocs = EnumSet.noneOf(Material.class);
         couleurs.values().forEach(c -> blocs.add(c.bloc()));
@@ -244,11 +244,11 @@ public final class SHLuckyBlocks extends JavaPlugin {
     }
 
     /** Un fichier du dossier, complété avec les options nouvelles du jar ; null s'il est illisible. */
-    private YamlConfiguration fichier(String nom, List<String> problemes) {
+    private YamlConfiguration fichier(String nom, Reglages avant, List<String> problemes) {
         try {
             return FichierConfig.charger(this, nom);
         } catch (IOException | InvalidConfigurationException e) {
-            problemes.add(nom + " illisible, version précédente gardée : " + detail(e));
+            problemes.add(nom + " illisible, " + (avant == null ? "celui du jar sert en attendant" : "version précédente gardée") + " : " + detail(e));
             return null;
         }
     }
@@ -293,9 +293,12 @@ public final class SHLuckyBlocks extends JavaPlugin {
         return Collections.unmodifiableMap(couleurs);
     }
 
+    /** Le problème d'un fichier, sans son nom que le message donne déjà. */
     static String detail(Exception e) {
-        String m = e.getMessage();
-        return m == null || m.isBlank() ? e.getClass().getSimpleName() : m.replace('\n', ' ').strip();
+        if (e instanceof FichierYaml.Illisible i) return (i.ligne() > 0 ? "ligne " + i.ligne() + " : " : "") + i.probleme();
+        Throwable t = e instanceof InvalidConfigurationException && e.getCause() != null ? e.getCause() : e;
+        String m = t.getMessage();
+        return m == null || m.isBlank() ? t.getClass().getSimpleName() : m.replace('\n', ' ').strip();
     }
 
     // ------------------------------------------------------------------ accès
