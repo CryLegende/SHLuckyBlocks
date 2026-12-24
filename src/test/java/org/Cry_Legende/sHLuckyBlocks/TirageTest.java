@@ -10,7 +10,9 @@ import java.util.Map;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Tirage selon les poids, noms de tirage et places des lucky blocks posés. */
 class TirageTest {
@@ -63,5 +65,15 @@ class TirageTest {
         Set<Long> cles = new HashSet<>();
         for (int x : bords) for (int z : bords) for (int y : hauteurs) cles.add(Poses.cle(x, y, z));
         assertEquals(bords.length * bords.length * hauteurs.length, cles.size());
+    }
+
+    /** Le fichier d'une couleur ne se lit pas : ses blocs posés restent des lucky blocks, donc protégés. Couleur retirée : un simple verre. */
+    @Test
+    void unBlocDontLeFichierNeSeLitPasCompte() {
+        Couleur jaune = couleur();
+        assertTrue(Poses.compte(jaune, Material.GLASS, false));
+        assertFalse(Poses.compte(jaune, Material.STONE, false));
+        assertTrue(Poses.compte(null, Material.GLASS, true));
+        assertFalse(Poses.compte(null, Material.GLASS, false));
     }
 }

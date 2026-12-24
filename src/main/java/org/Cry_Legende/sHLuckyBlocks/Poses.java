@@ -191,7 +191,8 @@ final class Poses {
     /**
      * Tronçon chargé : ses lucky blocks entrent dans la table. Une ligne dont le bloc est devenu de l'air (retiré par un
      * outil) est oubliée ; une ligne dont la couleur manque ou dont le bloc n'est pas le verre de sa couleur (fichier de
-     * couleur changé, faute de frappe) reste notée sans compter, pour revenir quand le fichier est corrigé.
+     * couleur changé, faute de frappe) reste notée sans compter, pour revenir quand le fichier est corrigé. Une couleur
+     * dont le fichier ne se lit pas compte : son bloc reste protégé en attendant.
      */
     void charger(Chunk chunk) {
         PersistentDataContainer donnees = chunk.getPersistentDataContainer();
@@ -217,13 +218,18 @@ final class Poses {
             Material type = w.getBlockAt(x, y, z).getType();
             if (type.isAir()) continue;
             gardees.add(l);
-            Couleur c = couleurs.get(p[3].toLowerCase(Locale.ROOT));
-            if (c != null && type == c.bloc()) ajouter(new Pose(w.getUID(), x, y, z, c.id()));
+            String id = p[3].toLowerCase(Locale.ROOT);
+            if (compte(couleurs.get(id), type, plugin.illisibles().contains(id))) ajouter(new Pose(w.getUID(), x, y, z, id));
         }
         if (gardees.size() != lignes.size()) {
             if (gardees.isEmpty()) donnees.remove(cle);
             else donnees.set(cle, LISTE, gardees);
         }
+    }
+
+    /** Vrai si le bloc d'une ligne est bien un lucky block : le verre de sa couleur, ou tout bloc si son fichier ne se lit pas. */
+    static boolean compte(Couleur c, Material type, boolean illisible) {
+        return c != null ? type == c.bloc() : illisible;
     }
 
     /** Tronçon déchargé : ses lucky blocks quittent la table (le tour d'affichage retire leurs têtes). */
