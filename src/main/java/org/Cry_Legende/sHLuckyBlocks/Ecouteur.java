@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHLuckyBlocks;
 
 import io.papermc.paper.event.entity.EntityEquipmentChangedEvent;
+import org.Cry_Legende.socle.Dons;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
