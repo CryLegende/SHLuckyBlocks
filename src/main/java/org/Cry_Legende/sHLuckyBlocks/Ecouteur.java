@@ -68,7 +68,12 @@ final class Ecouteur implements Listener {
         }
         b.setType(c.bloc(), false);
         Poses.Pose p = plugin.poses().poser(b, c);
-        plugin.getServer().getScheduler().runTask(plugin, () -> plugin.affichage().nouvelle(p));
+        plugin.getServer().getScheduler().runTask(plugin, () -> {
+            if (!plugin.poses().actuelle(p)) return;
+            if (b.getType() == c.bloc()) plugin.affichage().nouvelle(p);
+            // pose refusée après coup par un autre plugin : le bloc n'est pas là et le joueur a gardé son lucky block
+            else plugin.poses().retirer(b);
+        });
     }
 
     // ------------------------------------------------------------------ casse

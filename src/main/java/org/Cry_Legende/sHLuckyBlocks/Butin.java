@@ -141,12 +141,12 @@ final class Butin implements Listener {
             i.setUnlimitedLifetime(true);
             if (brille) i.setGlowing(true);
         });
-        suivre(item, proprio, ou.clone(), hautLuckyBlock - Math.max(1, r.rattrapage()), r);
+        suivre(item, id, ou.clone(), hautLuckyBlock - Math.max(1, r.rattrapage()), r);
         return item;
     }
 
     /** Toutes les demi-secondes, sur le fil de l'objet : rattrapage, fin de la réserve, retour au joueur. */
-    private void suivre(Item item, Player proprio, Location depart, int plancher, Reglages.ReglesButin r) {
+    private void suivre(Item item, UUID id, Location depart, int plancher, Reglages.ReglesButin r) {
         int reserve = r.reserve() * 20;
         int retour = r.retour() * 20;
         int[] age = {0};
@@ -156,7 +156,9 @@ final class Butin implements Listener {
                 return;
             }
             age[0] += 10;
-            boolean present = proprio.isOnline() && proprio.getWorld() == item.getWorld()
+            // relu à chaque fois : reconnecté, c'est un autre objet Player, l'ancien garde la position de son départ
+            Player proprio = plugin.getServer().getPlayer(id);
+            boolean present = proprio != null && proprio.getWorld() == item.getWorld()
                     && proprio.getLocation().distanceSquared(depart) <= 48 * 48;
             if (item.getLocation().getY() < plancher) {
                 // tombé de l'île : rendu au joueur s'il est là, sinon reposé à l'endroit du lucky block
