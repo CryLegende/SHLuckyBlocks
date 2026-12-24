@@ -1,4 +1,6 @@
-# Messages de SHLuckyBlocks, en MiniMessage (<green>, <gray>, <bold>…). Un message vide n'est pas envoyé.
+# Messages de SHLuckyBlocks. Couleurs en codes (&a, &7, &l, &#RRVVBB) ou en balises MiniMessage (<green>, <gray>, <bold>…),
+# au choix. Un message vide n'est pas envoyé. Les valeurs s'affichent telles quelles : leurs codes et leurs balises ne sont
+# pas lus.
 # Valeurs : {joueur}, {couleur} (identifiant), {nom} (nom de la couleur ou du tirage), {quantite}, {commande},
 # {sous-commandes}, {nombre}, {poids}, {total}, {pourcentage}, {sorties}, {casses}, {micro}, {fichier}, {probleme},
 # {tirage} (identifiant d'un tirage), {poses}, {tour}, {page}, {pages}, {commandes}, {reste}.

@@ -4,7 +4,6 @@ import io.papermc.paper.datacomponent.DataComponentTypes;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.Cry_Legende.socle.ConversionObjets;
 import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.socle.Dons;
@@ -50,7 +49,6 @@ import java.util.logging.Level;
 public final class SHLuckyBlocks extends JavaPlugin {
 
     static final String BYPASS = "shluckyblocks.bypass";
-    private static final MiniMessage MM = MiniMessage.miniMessage();
     /** Identifiant de profil des têtes d'un format plus ancien : 12345678-1234-1234-1234-0000000000XX (XX = couleur). */
     private static final long ANCIEN_PROFIL_HAUT = 0x1234567812341234L;
     private static final List<String> ANCIENNES_COULEURS = List.of("white", "orange", "magenta", "light_blue", "yellow",
@@ -497,21 +495,16 @@ public final class SHLuckyBlocks extends JavaPlugin {
         if (son != null) joueur.playSound(joueur, son.son(), SoundCategory.MASTER, son.volume(), son.hauteur());
     }
 
-    /** Envoie un texte MiniMessage avec ses valeurs ; un texte vide n'est pas envoyé. */
-    void envoyer(CommandSender destinataire, String texte, String... valeurs) {
-        if (texte == null || texte.isEmpty()) return;
-        destinataire.sendMessage(texte(texte, valeurs));
-    }
-
-    /** Texte d'une clé de messages.yml. */
+    /** Envoie le texte d'une clé de messages.yml avec ses valeurs ; un texte vide n'est pas envoyé. */
     void message(CommandSender destinataire, String cle, String... valeurs) {
-        envoyer(destinataire, brut(cle), valeurs);
+        String t = brut(cle);
+        if (!t.isEmpty()) destinataire.sendMessage(Textes.lire(t, valeurs));
     }
 
     /** Texte d'une clé de messages.yml dans la barre au-dessus de l'inventaire ; un texte vide n'est pas envoyé. */
     void barre(Player joueur, String cle, String... valeurs) {
         String t = brut(cle);
-        if (!t.isEmpty()) joueur.sendActionBar(texte(t, valeurs));
+        if (!t.isEmpty()) joueur.sendActionBar(Textes.lire(t, valeurs));
     }
 
     /** Texte brut d'une clé ; une clé absente du fichier du serveur prend le texte du jar. */
@@ -524,15 +517,8 @@ public final class SHLuckyBlocks extends JavaPlugin {
         return reglages.messages().getStringList(cle);
     }
 
-    Component texte(String texte, String... valeurs) {
-        String[] echappees = valeurs.clone();
-        for (int i = 1; i < echappees.length; i += 2) echappees[i] = MM.escapeTags(echappees[i]);
-        return MM.deserialize(remplacer(texte, echappees));
-    }
-
-    static String remplacer(String texte, String... valeurs) {
-        String resultat = texte;
-        for (int i = 0; i + 1 < valeurs.length; i += 2) resultat = resultat.replace(valeurs[i], valeurs[i + 1]);
-        return resultat;
+    /** Texte d'une clé de messages.yml avec ses valeurs, pour un menu ou une fenêtre. */
+    Component texte(String cle, String... valeurs) {
+        return Textes.lire(brut(cle), valeurs);
     }
 }

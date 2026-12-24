@@ -13,6 +13,7 @@ import io.papermc.paper.registry.data.dialog.input.TextDialogInput;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
 import org.Cry_Legende.socle.DialogBlindness;
 import org.Cry_Legende.socle.ViaSupport;
 import org.bukkit.entity.Player;
@@ -55,11 +56,11 @@ final class Dialogues implements Listener {
     }
 
     /** Un champ de texte ; lignes &gt; 1 : champ multiligne de cette hauteur en lignes. */
-    record Champ(String cle, String libelle, String initial, int max, int lignes) {
+    record Champ(String cle, Component libelle, String initial, int max, int lignes) {
     }
 
-    /** Contenu d'un dialogue (MiniMessage) : titre sur la première ligne du corps, puis le texte, puis les champs. */
-    record Ecran(List<String> titre, List<String> texte, List<Champ> champs, String oui, String non) {
+    /** Contenu d'un dialogue : titre sur les premières lignes du corps, puis le texte, puis les champs. */
+    record Ecran(List<Component> titre, List<Component> texte, List<Champ> champs, Component oui, Component non) {
     }
 
     private record Attente(String saisie, String jeton, long fin, List<String> cles, Reaction reaction) {
@@ -114,13 +115,12 @@ final class Dialogues implements Listener {
 
     private Dialog construire(String saisie, String jeton, Ecran ecran) {
         List<DialogBody> corps = new ArrayList<>();
-        List<Component> titre = ecran.titre().stream().map(plugin::texte).toList();
-        corps.add(DialogBody.plainMessage(Component.join(net.kyori.adventure.text.JoinConfiguration.newlines(), titre), LARGEUR));
-        for (String ligne : ecran.texte()) corps.add(DialogBody.plainMessage(plugin.texte(ligne), LARGEUR));
+        corps.add(DialogBody.plainMessage(Component.join(JoinConfiguration.newlines(), ecran.titre()), LARGEUR));
+        for (Component ligne : ecran.texte()) corps.add(DialogBody.plainMessage(ligne, LARGEUR));
         List<DialogInput> champs = new ArrayList<>();
         for (Champ c : ecran.champs()) {
             int max = Math.max(1, c.max());
-            TextDialogInput.Builder champ = DialogInput.text(c.cle(), plugin.texte(c.libelle())).width(LARGEUR).maxLength(max);
+            TextDialogInput.Builder champ = DialogInput.text(c.cle(), c.libelle()).width(LARGEUR).maxLength(max);
             if (c.lignes() > 1) champ.multiline(TextDialogInput.MultilineOptions.create(null, Math.min(512, 9 * c.lignes() + 8)));
             String initial = c.initial();
             // le client refuse (et déconnecte) un texte initial plus long que la limite
@@ -133,9 +133,9 @@ final class Dialogues implements Listener {
                 .body(corps)
                 .inputs(champs)
                 .build();
-        ActionButton oui = ActionButton.builder(plugin.texte(ecran.oui()))
+        ActionButton oui = ActionButton.builder(ecran.oui())
                 .action(DialogAction.customClick(cle(saisie, jeton, VALIDER), null)).build();
-        ActionButton non = ActionButton.builder(plugin.texte(ecran.non()))
+        ActionButton non = ActionButton.builder(ecran.non())
                 .action(DialogAction.customClick(cle(saisie, jeton, ANNULER), null)).build();
         return Dialog.create(f -> f.empty().base(base).type(DialogType.confirmation(oui, non)));
     }

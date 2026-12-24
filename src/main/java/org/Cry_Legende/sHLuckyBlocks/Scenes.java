@@ -497,7 +497,7 @@ final class Scenes implements Listener {
 
     private net.kyori.adventure.text.Component compte(int ticksRestants) {
         int secondes = Math.max(1, (ticksRestants + 19) / 20);
-        return plugin.texte(plugin.brut("scenes.bombe-compte"), "{secondes}", String.valueOf(secondes));
+        return plugin.texte("scenes.bombe-compte", "{secondes}", String.valueOf(secondes));
     }
 
     // ------------------------------------------------------------------ roulette

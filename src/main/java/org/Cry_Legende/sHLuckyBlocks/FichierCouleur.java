@@ -7,7 +7,6 @@ import io.papermc.paper.datacomponent.item.ResolvableProfile;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextDecoration;
-import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Material;
@@ -38,7 +37,6 @@ import java.util.regex.Pattern;
 /** Lecture d'un fichier de couleur, et réécriture de ses tirages par l'éditeur. Options décrites dans config.yml. */
 final class FichierCouleur {
 
-    private static final MiniMessage MM = MiniMessage.miniMessage();
     private static final PlainTextComponentSerializer TEXTE = PlainTextComponentSerializer.plainText();
     private static final Pattern EMPREINTE = Pattern.compile("[0-9a-fA-F]{40,64}");
 
@@ -67,11 +65,11 @@ final class FichierCouleur {
         if (o == null) throw new IllegalArgumentException("section objet absente");
 
         ItemStack objet = ItemStack.of(Material.PLAYER_HEAD);
-        Component nom = MM.deserialize(o.getString("nom", id));
+        Component nom = Textes.lire(o.getString("nom", id));
         objet.setData(DataComponentTypes.ITEM_NAME, nom);
         List<Component> lignes = new ArrayList<>();
         for (String l : o.getStringList("description")) {
-            lignes.add(MM.deserialize(l).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
+            lignes.add(Textes.lire(l).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
         }
         if (!lignes.isEmpty()) objet.setData(DataComponentTypes.LORE, ItemLore.lore(lignes));
         String tete = o.getString("tete", "");

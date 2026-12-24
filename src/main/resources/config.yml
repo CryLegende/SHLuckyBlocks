@@ -40,9 +40,10 @@
 #
 # Fichier d'une couleur (couleurs/<id>.yml) :
 #   objet:
-#     nom: "<yellow>LuckyBlock Jaune"   Nom de l'objet (MiniMessage, sans italique sauf <italic>).
-#     description:                      Lignes sous le nom (MiniMessage).
-#       - "<gray>..."
+#     nom: "&eLuckyBlock Jaune"         Nom de l'objet, en codes de couleur (&e, &l, &#RRVVBB) ou en balises
+#                                       (<yellow>, <bold>), au choix. Sans italique, sauf &o ou <italic>.
+#     description:                      Lignes sous le nom, écrites de la même façon.
+#       - "&7..."
 #     tete: "17bc1b64…"                 Texture de la tête : empreinte (textures.minecraft.net), adresse complète de
 #                                       la texture, ou valeur « textures » déjà encodée.
 #     modele: ""                        Modèle d'objet d'un pack de ressources (facultatif).

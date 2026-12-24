@@ -96,7 +96,7 @@ final class Editeur implements Listener {
         List<Couleur> couleurs = new ArrayList<>(r.couleurs().values());
         int rangees = Math.clamp((couleurs.size() + 6) / 7, 1, 4);
         MenuCouleurs menu = new MenuCouleurs();
-        menu.inventaire = plugin.getServer().createInventory(menu, 9 * (rangees + 2), plugin.texte(plugin.brut("editeur.titre-couleurs")));
+        menu.inventaire = plugin.getServer().createInventory(menu, 9 * (rangees + 2), plugin.texte("editeur.titre-couleurs"));
         cadre(menu.inventaire, r);
         for (int i = 0; i < couleurs.size() && i < rangees * 7; i++) {
             Couleur c = couleurs.get(i);
@@ -131,7 +131,7 @@ final class Editeur implements Listener {
     }
 
     private Component titreCouleur(Couleur c, int page, int pages) {
-        return plugin.texte(plugin.brut("editeur.titre-couleur"), "{nom}", c.titre(), "{page}", String.valueOf(page + 1),
+        return plugin.texte("editeur.titre-couleur", "{nom}", c.titre(), "{page}", String.valueOf(page + 1),
                 "{pages}", String.valueOf(pages));
     }
 
@@ -157,7 +157,7 @@ final class Editeur implements Listener {
     private ItemStack objetTirage(Couleur c, Tirage t, String cleLore, int maxCommandes) {
         Reglages r = plugin.reglages();
         ItemStack objet = ItemStack.of(t.icone() != null ? t.icone() : r.menus().iconeTirage());
-        objet.setData(DataComponentTypes.CUSTOM_NAME, plugin.texte(plugin.brut("editeur.tirage-nom"), "{nom}", t.nom())
+        objet.setData(DataComponentTypes.CUSTOM_NAME, plugin.texte("editeur.tirage-nom", "{nom}", t.nom())
                 .decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE));
         String[] valeurs = {"{tirage}", t.id(), "{poids}", String.valueOf(t.poids()), "{total}", String.valueOf(c.total()),
                 "{pourcentage}", c.pourcentage(t.poids()), "{nom}", t.nom()};
@@ -166,9 +166,9 @@ final class Editeur implements Listener {
             if (ligne.strip().equals("{commandes}")) {
                 lore.addAll(commandes(t, maxCommandes, r.menus().largeurCommande()));
             } else if (t.poids() == 0 && ligne.contains("{pourcentage}")) {
-                lore.add(italique(plugin.texte(plugin.brut("editeur.tirage-mis-de-cote"))));
+                lore.add(italique(plugin.texte("editeur.tirage-mis-de-cote")));
             } else {
-                lore.add(italique(plugin.texte(ligne, valeurs)));
+                lore.add(italique(Textes.lire(ligne, valeurs)));
             }
         }
         objet.setData(DataComponentTypes.LORE, ItemLore.lore(lore));
@@ -181,17 +181,17 @@ final class Editeur implements Listener {
     private List<Component> commandes(Tirage t, int max, int largeur) {
         List<Component> lignes = new ArrayList<>();
         if (t.commandes().isEmpty()) {
-            lignes.add(italique(plugin.texte(plugin.brut("editeur.commandes-aucune"))));
+            lignes.add(italique(plugin.texte("editeur.commandes-aucune")));
             return lignes;
         }
         int montrees = Math.min(max, t.commandes().size());
         for (int i = 0; i < montrees; i++) {
             String c = t.commandes().get(i);
             if (c.length() > largeur) c = c.substring(0, largeur - 1) + "…";
-            lignes.add(italique(plugin.texte(plugin.brut("editeur.commande-ligne"), "{commande}", c)));
+            lignes.add(italique(plugin.texte("editeur.commande-ligne", "{commande}", c)));
         }
         if (t.commandes().size() > montrees) {
-            lignes.add(italique(plugin.texte(plugin.brut("editeur.commandes-reste"), "{reste}",
+            lignes.add(italique(plugin.texte("editeur.commandes-reste", "{reste}",
                     String.valueOf(t.commandes().size() - montrees))));
         }
         return lignes;
@@ -207,7 +207,7 @@ final class Editeur implements Listener {
             return;
         }
         MenuTirage menu = new MenuTirage(couleur, tirage);
-        menu.inventaire = plugin.getServer().createInventory(menu, 45, plugin.texte(plugin.brut("editeur.titre-tirage"), "{nom}", c.titre()));
+        menu.inventaire = plugin.getServer().createInventory(menu, 45, plugin.texte("editeur.titre-tirage", "{nom}", c.titre()));
         dessinerTirage(menu, c, t);
         joueur.openInventory(menu.inventaire);
     }
@@ -242,7 +242,7 @@ final class Editeur implements Listener {
 
     private ItemStack bouton(Material materiau, String cleNom, String cleLore, String... valeurs) {
         ItemStack objet = ItemStack.of(materiau);
-        objet.setData(DataComponentTypes.CUSTOM_NAME, italique(plugin.texte(plugin.brut(cleNom), valeurs)));
+        objet.setData(DataComponentTypes.CUSTOM_NAME, italique(plugin.texte(cleNom, valeurs)));
         if (cleLore != null) objet.setData(DataComponentTypes.LORE, ItemLore.lore(lignes(cleLore, valeurs)));
         objet.setData(DataComponentTypes.TOOLTIP_DISPLAY, TooltipDisplay.tooltipDisplay()
                 .hiddenComponents(Set.of(DataComponentTypes.ATTRIBUTE_MODIFIERS, DataComponentTypes.ENCHANTMENTS)).build());
@@ -251,7 +251,7 @@ final class Editeur implements Listener {
 
     private List<Component> lignes(String cle, String... valeurs) {
         List<Component> lignes = new ArrayList<>();
-        for (String l : plugin.lignes(cle)) lignes.add(italique(plugin.texte(l, valeurs)));
+        for (String l : plugin.lignes(cle)) lignes.add(italique(Textes.lire(l, valeurs)));
         return lignes;
     }
 
@@ -395,22 +395,22 @@ final class Editeur implements Listener {
      * Dialogue d'un tirage : nouveau (t null) ou modifié. Les valeurs non nulles remplacent celles du tirage (dialogue
      * rouvert après une erreur, avec ce que le joueur avait écrit).
      */
-    private void dialogueTirage(Player joueur, Couleur c, Tirage t, String nom, String poids, String commandes, String erreur) {
+    private void dialogueTirage(Player joueur, Couleur c, Tirage t, String nom, String poids, String commandes, Component erreur) {
         if (!dialoguesPossibles(joueur, c)) return;
         String n = nom != null ? nom : t != null ? t.nom() : "";
         String p = poids != null ? poids : t != null ? String.valueOf(t.poids()) : "1";
         String cmds = commandes != null ? commandes : t != null ? String.join("\n", t.commandes()) : "";
-        List<String> texte = new ArrayList<>();
+        List<Component> texte = new ArrayList<>();
         if (erreur != null) texte.add(erreur);
-        texte.add(plugin.brut("editeur.dialogue-aide"));
-        String titre = t == null ? plugin.brut("editeur.dialogue-ajouter") : plugin.brut("editeur.dialogue-modifier");
+        texte.add(plugin.texte("editeur.dialogue-aide"));
         Dialogues.Ecran ecran = new Dialogues.Ecran(
-                List.of(plugin.brut("editeur.dialogue-entete"), SHLuckyBlocks.remplacer(titre, "{nom}", echapper(t == null ? c.titre() : t.nom()))),
+                List.of(plugin.texte("editeur.dialogue-entete"), t == null ? plugin.texte("editeur.dialogue-ajouter", "{nom}", c.titre())
+                        : plugin.texte("editeur.dialogue-modifier", "{nom}", t.nom())),
                 texte,
-                List.of(new Dialogues.Champ("nom", plugin.brut("editeur.champ-nom"), n, 64, 1),
-                        new Dialogues.Champ("poids", plugin.brut("editeur.champ-poids"), p, 9, 1),
-                        new Dialogues.Champ("commandes", plugin.brut("editeur.champ-commandes"), cmds, MAX_COMMANDES, 12)),
-                plugin.brut("editeur.valider"), plugin.brut("editeur.annuler"));
+                List.of(new Dialogues.Champ("nom", plugin.texte("editeur.champ-nom"), n, 64, 1),
+                        new Dialogues.Champ("poids", plugin.texte("editeur.champ-poids"), p, 9, 1),
+                        new Dialogues.Champ("commandes", plugin.texte("editeur.champ-commandes"), cmds, MAX_COMMANDES, 12)),
+                plugin.texte("editeur.valider"), plugin.texte("editeur.annuler"));
         String idTirage = t == null ? null : t.id();
         plugin.dialogues().afficher(joueur, t == null ? "ajouter" : "modifier", ecran, (j, valeurs) -> {
             if (valeurs == null) {
@@ -429,8 +429,7 @@ final class Editeur implements Listener {
             String cmdsLues = valeurs.getOrDefault("commandes", "");
             Integer poidsEntier = poids(poidsLu);
             if (nomLu.isEmpty() || poidsEntier == null) {
-                String e = nomLu.isEmpty() ? plugin.brut("editeur.nom-vide")
-                        : SHLuckyBlocks.remplacer(plugin.brut("editeur.poids-invalide"), "{poids}", echapper(poidsLu));
+                Component e = nomLu.isEmpty() ? plugin.texte("editeur.nom-vide") : plugin.texte("editeur.poids-invalide", "{poids}", poidsLu);
                 plugin.jouer(j, plugin.reglages().sonRefus());
                 dialogueTirage(j, actuelle, ancien, nomLu, poidsLu, cmdsLues, e);
                 return;
@@ -456,14 +455,14 @@ final class Editeur implements Listener {
      */
     private void dialogueInconnues(Player joueur, Couleur c, String idTirage, String nom, int poids, String poidsLu, String saisie,
                                    List<String> lignes, List<String> inconnues) {
-        List<String> texte = new ArrayList<>();
-        texte.add(plugin.brut("editeur.inconnues-texte"));
+        List<Component> texte = new ArrayList<>();
+        texte.add(plugin.texte("editeur.inconnues-texte"));
         for (String commande : inconnues.subList(0, Math.min(8, inconnues.size()))) {
-            texte.add(SHLuckyBlocks.remplacer(plugin.brut("editeur.inconnues-ligne"), "{commande}", echapper(commande)));
+            texte.add(plugin.texte("editeur.inconnues-ligne", "{commande}", commande));
         }
         Dialogues.Ecran ecran = new Dialogues.Ecran(
-                List.of(plugin.brut("editeur.dialogue-entete"), plugin.brut("editeur.inconnues-titre")), texte, List.of(),
-                plugin.brut("editeur.inconnues-enregistrer"), plugin.brut("editeur.inconnues-corriger"));
+                List.of(plugin.texte("editeur.dialogue-entete"), plugin.texte("editeur.inconnues-titre")), texte, List.of(),
+                plugin.texte("editeur.inconnues-enregistrer"), plugin.texte("editeur.inconnues-corriger"));
         plugin.jouer(joueur, plugin.reglages().sonRefus());
         plugin.dialogues().afficher(joueur, "inconnues", ecran, (j, valeurs) -> {
             if (!j.hasPermission("shluckyblocks.admin.editor")) return;
@@ -499,14 +498,13 @@ final class Editeur implements Listener {
         else ouvrirTirage(j, actuelle.id(), ancien.id());
     }
 
-    private void dialoguePoids(Player joueur, Couleur c, Tirage t, String erreur) {
+    private void dialoguePoids(Player joueur, Couleur c, Tirage t, Component erreur) {
         if (!dialoguesPossibles(joueur, c)) return;
-        List<String> texte = erreur == null ? List.of() : List.of(erreur);
         Dialogues.Ecran ecran = new Dialogues.Ecran(
-                List.of(plugin.brut("editeur.dialogue-entete"), SHLuckyBlocks.remplacer(plugin.brut("editeur.dialogue-poids"), "{nom}", echapper(t.nom()))),
-                texte,
-                List.of(new Dialogues.Champ("poids", plugin.brut("editeur.champ-poids"), String.valueOf(t.poids()), 9, 1)),
-                plugin.brut("editeur.valider"), plugin.brut("editeur.annuler"));
+                List.of(plugin.texte("editeur.dialogue-entete"), plugin.texte("editeur.dialogue-poids", "{nom}", t.nom())),
+                erreur == null ? List.of() : List.of(erreur),
+                List.of(new Dialogues.Champ("poids", plugin.texte("editeur.champ-poids"), String.valueOf(t.poids()), 9, 1)),
+                plugin.texte("editeur.valider"), plugin.texte("editeur.annuler"));
         plugin.dialogues().afficher(joueur, "poids", ecran, (j, valeurs) -> {
             if (valeurs == null) {
                 retour(j, c.id(), t.id());
@@ -523,7 +521,7 @@ final class Editeur implements Listener {
             Integer poids = poids(lu);
             if (poids == null) {
                 plugin.jouer(j, plugin.reglages().sonRefus());
-                dialoguePoids(j, actuelle, ancien, SHLuckyBlocks.remplacer(plugin.brut("editeur.poids-invalide"), "{poids}", echapper(lu)));
+                dialoguePoids(j, actuelle, ancien, plugin.texte("editeur.poids-invalide", "{poids}", lu));
                 return;
             }
             List<Tirage> tirages = new ArrayList<>(actuelle.tirages());
@@ -539,9 +537,9 @@ final class Editeur implements Listener {
     private void dialogueSuppression(Player joueur, Couleur c, Tirage t) {
         if (!dialoguesPossibles(joueur, c)) return;
         Dialogues.Ecran ecran = new Dialogues.Ecran(
-                List.of(plugin.brut("editeur.dialogue-entete"), SHLuckyBlocks.remplacer(plugin.brut("editeur.dialogue-supprimer"), "{nom}", echapper(t.nom()))),
-                List.of(plugin.brut("editeur.dialogue-supprimer-texte")),
-                List.of(), plugin.brut("editeur.oui"), plugin.brut("editeur.non"));
+                List.of(plugin.texte("editeur.dialogue-entete"), plugin.texte("editeur.dialogue-supprimer", "{nom}", t.nom())),
+                List.of(plugin.texte("editeur.dialogue-supprimer-texte")),
+                List.of(), plugin.texte("editeur.oui"), plugin.texte("editeur.non"));
         plugin.dialogues().afficher(joueur, "supprimer", ecran, (j, valeurs) -> {
             if (valeurs == null) {
                 retour(j, c.id(), t.id());
@@ -587,11 +585,6 @@ final class Editeur implements Listener {
         } catch (NumberFormatException e) {
             return null;
         }
-    }
-
-    /** Valeur écrite par un joueur, glissée dans un texte MiniMessage : ses balises ne sont pas lues. */
-    private static String echapper(String texte) {
-        return net.kyori.adventure.text.minimessage.MiniMessage.miniMessage().escapeTags(texte);
     }
 
     /** Identifiant d'un tirage tiré de son nom : minuscules sans accents, tirets. */

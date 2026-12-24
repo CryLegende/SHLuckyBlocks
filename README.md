@@ -20,7 +20,7 @@ Prévu pour : **Opale** (pas encore installé).
 
 ## Un lucky block
 
-- **Objet** : tête à texture, nom et description en MiniMessage, modèle d'un pack de ressources. Il ne se porte pas sur la tête, un distributeur ne le pose pas.
+- **Objet** : tête à texture, nom et description en codes de couleur (`&e`, `&#RRVVBB`) ou en balises MiniMessage (`<yellow>`), modèle d'un pack de ressources. Il ne se porte pas sur la tête, un distributeur ne le pose pas.
 - **Bloc posé** : le verre de sa couleur ; la tête au milieu n'existe que chez les joueurs proches (présentoir envoyé par paquets, éclairé même dans le noir). Le serveur ne garde aucune entité : le lucky block est noté dans les données du tronçon, rien n'est à nettoyer après un arrêt. Un piston ne le déplace pas, une explosion ou une entité ne le détruit pas.
 - **Mondes** : il ne se pose et ne se casse que dans les mondes de sa couleur (par défaut ceux de `config.yml`) ; `shluckyblocks.bypass` passe outre.
 - **Casse** : par le chemin du jeu (effets de casse vus de tous, outil usé), rien ne tombe ; animation par paquets vue des joueurs proches ; le tirage est remis à la fin de l'animation, ou tout de suite si le joueur s'en va.
